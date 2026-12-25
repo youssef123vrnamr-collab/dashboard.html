@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portfolio</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet"><style>
+:root{color-scheme:light dark;--bg:#f3f6fb;--fg:#14213d;--card:#fff;--line:#cdd6e6;--acc:#2447c6;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1630;--fg:#e8eefc;--card:#152145;--line:#2c3b66;--acc:#f2c14e;--on:#14213d}}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.8 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+main{max-width:940px;margin:auto;padding:20px 16px 60px}nav{display:flex;justify-content:space-between;align-items:center}
+.intro{background:var(--acc);color:var(--on);padding:10px 24px 20px;border-radius:24px 24px 4px 4px;margin-top:14px}.intro h1{font-size:clamp(1.8rem,7vw,3rem);line-height:1.4}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;overflow-wrap:anywhere}.card img{width:100%;border-radius:8px}.card h3{margin:6px 0}
+a{color:var(--acc)}button,.btn{background:var(--acc);color:var(--on);border:0;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block;margin:4px 0}
+input,textarea,select{width:100%;font:inherit;padding:10px;margin:4px 0 10px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px}textarea{min-height:90px}
+html{scroll-behavior:smooth}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0}
+header select{width:auto;margin:0}header div{display:flex;gap:8px;overflow-x:auto;white-space:nowrap}header button.s{background:none;color:var(--fg);padding:4px 8px}
+.hero{padding:56px 0 40px;border-bottom:4px solid var(--acc)}.hero h1{font-size:clamp(2.2rem,9vw,4.2rem);line-height:1.25;margin:0 0 12px}.hero p{max-width:60ch;white-space:pre-line}
+section{scroll-margin-top:110px;padding-top:20px}.card div{white-space:pre-line}
+</style></head>
+<body><main><header><nav><b id="brand"></b><select id="lang" aria-label="Language"></select></nav><div id="menu"></div></header><div id="app"></div></main>
+<script type="module">
+// ===== الصق إعدادات Firebase هنا =====
+const firebaseConfig = { apiKey: "", authDomain: "", projectId: "", appId: "" };
+// =====================================
+const V="https://www.gstatic.com/firebasejs/10.12.0/firebase-";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const LANGS={ar:"العربية",en:"English",zh:"中文",hi:"हिन्दी",es:"Español"};
+const pick=(o,l)=>o?.[l]||o?.en||o?.ar||Object.values(o||{}).find(Boolean)||"";
+
+const UI={ar:["افتح اللينك","تواصل معايا"],en:["Open link","Contact"],zh:["打开链接","联系我"],hi:["लिंक खोलें","संपर्क करें"],es:["Abrir enlace","Contacto"]};
+let C={sections:[]}, items=[];
+const saved=(navigator.language||"").slice(0,2); let lang=LANGS[saved]?saved:"en";
+const url=s=>/^https?:\/\//i.test(s||"")?esc(s):"";
+for(const k in LANGS)$("lang").add(new Option(LANGS[k],k));
+function render(){
+  const p=o=>esc(pick(o,lang));
+  document.documentElement.lang=lang; document.documentElement.dir=lang==="ar"?"rtl":"ltr"; $("lang").value=lang;
+  $("brand").innerHTML=p(C.name); if(pick(C.name,lang))document.title=pick(C.name,lang);
+  const secs=C.sections||[];
+  $("menu").innerHTML=secs.map(s=>`<button class="s" data-id="${esc(s.id)}">${p(s.title)}</button>`).join("");
+  $("menu").querySelectorAll("button").forEach(b=>b.onclick=()=>$("s"+b.dataset.id).scrollIntoView());
+  const hero=pick(C.headline,lang)||pick(C.about,lang)?`<div class="hero"><h1>${p(C.headline)}</h1><p>${p(C.about)}</p></div>`:"";
+  const body=secs.map(s=>`<section id="s${esc(s.id)}"><h2>${p(s.title)}</h2><div class="grid">${items.filter(i=>i.section===s.id).map(i=>`<article class="card">${/^data:image\//.test(i.img)?`<img src="${esc(i.img)}" alt="${p(i.title)}" loading="lazy">`:""}<h3>${p(i.title)}</h3><div>${p(i.desc)}</div>${pick(i.price,lang)?`<p><b>${p(i.price)}</b></p>`:""}${url(i.link)?`<a class="btn" href="${url(i.link)}" target="_blank" rel="noopener">${UI[lang][0]}</a>`:""}</article>`).join("")}</div></section>`).join("");
+  const wa=String(C.whatsapp||"").replace(/\D/g,"");
+  const c=[C.email&&["mailto:"+esc(C.email),"Email"],wa&&["https://wa.me/"+wa,"WhatsApp"],url(C.linkedin)&&[url(C.linkedin),"LinkedIn"]].filter(Boolean).map(([h,l])=>`<a class="btn" href="${h}">${l}</a>`).join(" ");
+  $("app").innerHTML=hero+body+(c?`<h2>${UI[lang][1]}</h2>${c}`:"");
+}
+$("lang").onchange=()=>{lang=$("lang").value;render()};
+render();
+if(firebaseConfig.apiKey){
+  const {initializeApp}=await import(V+"app.js"), F=await import(V+"firestore.js");
+  const db=F.getFirestore(initializeApp(firebaseConfig));
+  const s=await F.getDoc(F.doc(db,"site","content")); if(s.exists())C=s.data();
+  items=(await F.getDocs(F.collection(db,"items"))).docs.map(d=>d.data()).sort((a,b)=>a.created-b.created);
+  render();
+}
+</script></body></html>
