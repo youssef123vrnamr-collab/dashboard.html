@@ -110,8 +110,9 @@ $("add").onclick=async()=>{
   }catch{say("متحفظش: راجع القواعد أو الصورة")}
 };
 const shrink=file=>new Promise((ok,no)=>{const m=new Image();m.onload=()=>{const r=Math.min(1,900/Math.max(m.width,m.height)),c=document.createElement("canvas");c.width=m.width*r;c.height=m.height*r;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.7))};m.onerror=no;m.src=URL.createObjectURL(file)});
-$("in").onclick=()=>A.signInWithEmailAndPassword(auth,$("em").value,$("pw").value).catch(()=>say("الإيميل أو كلمة السر غلط"));
-$("up").onclick=()=>A.createUserWithEmailAndPassword(auth,$("em").value,$("pw").value).catch(()=>say("متعملش الحساب: إيميل صحيح وكلمة سر 6 حروف على الأقل"));
+const why=e=>say(({"auth/operation-not-allowed":"فعّل Email/Password من Authentication ← Sign-in method","auth/configuration-not-found":"افتح Authentication واضغط Get started وفعّل Email/Password","auth/unauthorized-domain":"ضيف دومين الموقع في Authorized domains","auth/email-already-in-use":"الإيميل ده متسجل، استخدم دخول","auth/invalid-credential":"الإيميل أو كلمة السر غلط، أو الحساب لسه ما اتعملش","auth/weak-password":"كلمة السر لازم 6 حروف على الأقل","auth/invalid-email":"الإيميل مكتوب غلط","auth/admin-restricted-operation":"التسجيل مقفول من Authentication ← Settings ← User actions"}[e.code]||"حصل خطأ")+" ("+e.code+")");
+$("in").onclick=()=>A.signInWithEmailAndPassword(auth,$("em").value,$("pw").value).catch(why);
+$("up").onclick=()=>A.createUserWithEmailAndPassword(auth,$("em").value,$("pw").value).catch(why);
 $("out").onclick=()=>A.signOut(auth).then(()=>location.reload());
 F.getDoc(adminRef).then(s=>{$("up").hidden=s.exists()}).catch(()=>say("اعمل Firestore وانشر القواعد الأول"));
 A.onAuthStateChanged(auth,async u=>{
