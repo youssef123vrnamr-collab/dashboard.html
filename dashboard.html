@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>لوحة التحكم</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet"><style>
+:root{color-scheme:light dark;--bg:#f3f6fb;--fg:#14213d;--card:#fff;--line:#cdd6e6;--acc:#2447c6;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1630;--fg:#e8eefc;--card:#152145;--line:#2c3b66;--acc:#f2c14e;--on:#14213d}}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.8 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+main{max-width:940px;margin:auto;padding:20px 16px 60px}nav{display:flex;justify-content:space-between;align-items:center}
+.intro{background:var(--acc);color:var(--on);padding:10px 24px 20px;border-radius:24px 24px 4px 4px;margin-top:14px}.intro h1{font-size:clamp(1.8rem,7vw,3rem);line-height:1.4}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;overflow-wrap:anywhere}.card img{width:100%;border-radius:8px}.card h3{margin:6px 0}
+a{color:var(--acc)}button,.btn{background:var(--acc);color:var(--on);border:0;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block;margin:4px 0}
+input,textarea,select{width:100%;font:inherit;padding:10px;margin:4px 0 10px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px}textarea{min-height:90px}
+html{scroll-behavior:smooth}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0}
+header select{width:auto;margin:0}header div{display:flex;gap:8px;overflow-x:auto;white-space:nowrap}header button.s{background:none;color:var(--fg);padding:4px 8px}
+.hero{padding:56px 0 40px;border-bottom:4px solid var(--acc)}.hero h1{font-size:clamp(2.2rem,9vw,4.2rem);line-height:1.25;margin:0 0 12px}.hero p{max-width:60ch;white-space:pre-line}
+section{scroll-margin-top:110px;padding-top:20px}.card div{white-space:pre-line}
+</style></head>
+<body><main><h1>لوحة التحكم</h1><a href="https://dashboardhtml-3prt.vercel.app/" target="_blank" rel="noopener">افتح موقع العملاء</a><p id="msg" role="status" style="position:sticky;top:0;background:var(--bg)"></p>
+<details><summary>قواعد Firestore (انسخها مرة واحدة)</summary><textarea readonly dir="ltr" style="min-height:260px">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/site/admin).data.uid == request.auth.uid;
+    }
+    match /site/admin {
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+    }
+    match /site/content { allow read: if true; allow write: if isAdmin(); }
+    match /items/{id} { allow read: if true; allow write: if isAdmin(); }
+  }
+}</textarea></details>
+<div id="login"><input id="em" type="email" placeholder="الإيميل"><input id="pw" type="password" placeholder="كلمة السر"><button id="in">دخول</button> <button id="up" hidden>إنشاء حساب الأدمن</button></div>
+<div id="panel" hidden><button id="out">خروج</button><label>لغة الكتابة<select id="lang"></select></label>
+<h2>بياناتك</h2><div id="profile"></div><label>صورتك الشخصية<input id="photo" type="file" accept="image/*"></label><button id="save">حفظ البيانات</button>
+<h2>الأقسام وترتيبها</h2><div id="secs"></div><input id="newsec" placeholder="اسم قسم جديد"><button id="addsec">إضافة قسم</button>
+<h2>محتوى الأقسام</h2><label>القسم<select id="where"></select></label><div id="item"></div><label>صورة<input id="file" type="file" accept="image/*"></label><button id="add">حفظ العنصر</button> <button id="cancel">تفريغ الخانات</button><div id="list" class="grid"></div></div></main>
+<script type="module">
+// ===== الصق إعدادات Firebase هنا =====
+const firebaseConfig = { apiKey: "", authDomain: "", projectId: "", appId: "" };
+// =====================================
+const V="https://www.gstatic.com/firebasejs/10.12.0/firebase-";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const LANGS={ar:"العربية",en:"English",zh:"中文",hi:"हिन्दी",es:"Español"};
+const pick=(o,l)=>o?.[l]||o?.en||o?.ar||Object.values(o||{}).find(Boolean)||"";
+
+const say=m=>$("msg").textContent=m;
+if(!firebaseConfig.apiKey){say("حط إعدادات Firebase في أول السكريبت");await new Promise(()=>{})}
+const {initializeApp}=await import(V+"app.js");
+const A=await import(V+"auth.js"), F=await import(V+"firestore.js");
+const app=initializeApp(firebaseConfig), auth=A.getAuth(app), db=F.getFirestore(app);
+const content=F.doc(db,"site","content"), adminRef=F.doc(db,"site","admin"), col=F.collection(db,"items");
+let C={sections:[]}, items=[], edit=null, draft={}, lang="ar";
+for(const k in LANGS)$("lang").add(new Option(LANGS[k],k));
+const P=[["name","الاسم",1],["headline","العنوان الرئيسي",1],["about","نبذة",2],["email","الإيميل"],["whatsapp","واتساب بكود الدولة"],["linkedin","لينك LinkedIn"]];
+const I=[["title","اسم العنصر",1],["desc","الوصف",2],["price","السعر (اختياري)",1],["link","اللينك (https)"]];
+const build=(box,map,pre)=>$(box).innerHTML=map.map(([k,l,t])=>`<label>${l}${t===2?`<textarea id="${pre+k}"></textarea>`:`<input id="${pre+k}">`}</label>`).join("");
+build("profile",P,"p_"); build("item",I,"i_");
+// t: 1 or 2 means one value per language
+const read=(map,pre,o)=>{for(const [k,,t] of map){const v=$(pre+k).value.trim();if(t)o[k]={...o[k],[lang]:v};else o[k]=v}return o};
+const show=(map,pre,o)=>{for(const [k,,t] of map)$(pre+k).value=(t?o[k]?.[lang]:o[k])||""};
+let profile={};
+const put=async next=>{try{await F.setDoc(content,next);C=next;say("اتحفظ");sections();return true}catch{say("متحفظش: راجع القواعد");return false}};
+const confirmBtn=(b,fn)=>{let sure=false;b.onclick=()=>{if(!sure){sure=true;b.textContent="دوس تاني للتأكيد";return}fn()}};
+function sections(){
+  const chosen=$("where").value; $("where").innerHTML=""; $("secs").innerHTML="";
+  C.sections.forEach((s,n)=>{
+    $("where").add(new Option(pick(s.title,lang),s.id));
+    const el=document.createElement("div"); el.className="card";
+    el.innerHTML=`<input value="${esc(s.title[lang]||"")}" placeholder="${esc(pick(s.title,lang))}"><button>حفظ الاسم</button> <button>▲ لفوق</button> <button>▼ لتحت</button> <button>مسح</button>`;
+    const [name,up,down,del]=el.querySelectorAll("button"), list=()=>C.sections.map(x=>({...x}));
+    name.onclick=()=>{const l=list();l[n].title={...l[n].title,[lang]:el.querySelector("input").value.trim()};put({...C,sections:l})};
+    const move=d=>{const l=list(),m=n+d;if(m<0||m>=l.length)return;[l[n],l[m]]=[l[m],l[n]];put({...C,sections:l})};
+    up.onclick=()=>move(-1); down.onclick=()=>move(1);
+    confirmBtn(del,async()=>{try{for(const d of items.filter(d=>d.data().section===s.id))await F.deleteDoc(d.ref)}catch{return say("متمسحش")}if(await put({...C,sections:C.sections.filter(x=>x.id!==s.id)}))load()});
+    $("secs").append(el);
+  });
+  if(C.sections.some(s=>s.id===chosen))$("where").value=chosen;
+  list();
+}
+function list(){
+  $("list").innerHTML="";
+  for(const d of items.filter(d=>d.data().section===$("where").value)){
+    const x=d.data(), el=document.createElement("div"); el.className="card";
+    el.innerHTML=`${x.img?`<img src="${esc(x.img)}" alt="">`:""}<h3>${esc(pick(x.title,lang))}</h3><button>تعديل</button> <button>مسح</button>`;
+    const [e,r]=el.querySelectorAll("button");
+    e.onclick=()=>{edit=d;draft=structuredClone(x);show(I,"i_",draft);$("item").scrollIntoView()};
+    confirmBtn(r,async()=>{try{await F.deleteDoc(d.ref);if(edit?.id===d.id)clear();load()}catch{say("متمسحش")}});
+    $("list").append(el);
+  }
+}
+async function load(){items=(await F.getDocs(col)).docs.sort((a,b)=>a.data().created-b.data().created);sections()}
+const clear=()=>{edit=null;draft={};show(I,"i_",draft);$("file").value=""};
+$("lang").onchange=()=>{read(P,"p_",profile);read(I,"i_",draft);lang=$("lang").value;show(P,"p_",profile);show(I,"i_",draft);sections()};
+$("where").onchange=()=>{clear();list()};
+$("cancel").onclick=clear;
+$("save").onclick=async()=>{try{const x=structuredClone(read(P,"p_",profile));x.photo=$("photo").files[0]?await shrink($("photo").files[0]):C.photo||"";await put({...C,...x})}catch{say("الصورة مفتحتش، اختار صورة تانية")}};
+$("addsec").onclick=async()=>{const v=$("newsec").value.trim();if(!v)return say("اكتب اسم القسم");if(await put({...C,sections:[...C.sections,{id:String(Date.now()),title:{[lang]:v}}]}))$("newsec").value=""};
+$("add").onclick=async()=>{
+  if(!$("where").value)return say("اعمل قسم الأول");
+  try{
+    const x=read(I,"i_",draft);
+    if(!pick(x.title,lang))return say("اكتب اسم العنصر");
+    x.section=$("where").value; x.created=x.created||Date.now();
+    x.img=$("file").files[0]?await shrink($("file").files[0]):x.img||"";
+    if(x.img.length>900000)return say("الصورة كبيرة");
+    await F.setDoc(edit?edit.ref:F.doc(col),x);clear();say("اتحفظ");load();
+  }catch{say("متحفظش: راجع القواعد أو الصورة")}
+};
+const shrink=file=>new Promise((ok,no)=>{const m=new Image();m.onload=()=>{const r=Math.min(1,900/Math.max(m.width,m.height)),c=document.createElement("canvas");c.width=m.width*r;c.height=m.height*r;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.7))};m.onerror=no;m.src=URL.createObjectURL(file)});
+$("in").onclick=()=>A.signInWithEmailAndPassword(auth,$("em").value,$("pw").value).catch(()=>say("الإيميل أو كلمة السر غلط"));
+$("up").onclick=()=>A.createUserWithEmailAndPassword(auth,$("em").value,$("pw").value).catch(()=>say("متعملش الحساب: إيميل صحيح وكلمة سر 6 حروف على الأقل"));
+$("out").onclick=()=>A.signOut(auth).then(()=>location.reload());
+F.getDoc(adminRef).then(s=>{$("up").hidden=s.exists()}).catch(()=>say("اعمل Firestore وانشر القواعد الأول"));
+A.onAuthStateChanged(auth,async u=>{
+  if(!u)return;
+  try{
+    let s=await F.getDoc(adminRef);
+    if(!s.exists()){await F.setDoc(adminRef,{uid:u.uid});s=await F.getDoc(adminRef)}
+    if(s.data().uid!==u.uid){await A.signOut(auth);return say("التسجيل مقفول: الحساب ده مش الأدمن")}
+    const c=await F.getDoc(content); if(c.exists())C={sections:[],...c.data()};
+    profile=structuredClone(C); show(P,"p_",profile); await load();
+    $("login").hidden=true; $("panel").hidden=false; $("up").hidden=true;
+  }catch{say("راجع قواعد Firestore وحدّث الصفحة")}
+});
+</script></body></html>
