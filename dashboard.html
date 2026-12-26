@@ -117,7 +117,7 @@ const IC={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 
 const ico=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 function toggleTheme(){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches,n=dark?"light":"dark";
   const set=()=>{r.dataset.theme=n;try{localStorage.setItem("theme",n)}catch{}};document.startViewTransition?document.startViewTransition(set):set()}
-const MAP=[["حفظ","save"],["▲","up"],["▼","down"],["مسح","trash"],["تعديل","edit"],["إخفاء","off"],["إظهار","eye"],["إضافة","plus"],["إنشاء","plus"],["خروج","out"],["دخول","user"],["تفريغ","x"],["بياناتك","user"],["الأقسام","grid"],["المحتوى","list"]];
+const MAP=[["حفظ","save"],["▲","up"],["▼","down"],["مسح","trash"],["تعديل","edit"],["مخفي","off"],["ظاهر","eye"],["إضافة","plus"],["إنشاء","plus"],["خروج","out"],["دخول","user"],["تفريغ","x"],["بياناتك","user"],["الأقسام","grid"],["المحتوى","list"]];
 const sheet=document.body.appendChild(document.createElement("dialog"));sheet.onclick=e=>{if(e.target===sheet)sheet.close()};
 function openSheet(sel){sheet.replaceChildren(...[...sel.options].filter(o=>o.value).map(o=>{const b=document.createElement("button"),on=o.value===sel.value;b.textContent=o.text;if(on){b.setAttribute("aria-current","true");b.insertAdjacentHTML("beforeend",ico("save"))}b.onclick=()=>{sheet.close();sel.value=o.value;sel.dispatchEvent(new Event("change"));decorate()};return b}));sheet.showModal()}
 function tidy(){for(const c of document.querySelectorAll("#list>.card:not([data-r]),#secs>.card:not([data-r])")){c.dataset.r=1;
@@ -195,7 +195,7 @@ function sections(){
   C.sections.forEach((s,n)=>{
     $("where").add(new Option(pick(s.title,lang),s.id));
     const el=document.createElement("div"); el.className="card";
-    el.innerHTML=`<input value="${esc(s.title[lang]||"")}" placeholder="${esc(pick(s.title,lang))}"><button>حفظ الاسم</button> <button class="alt">▲ لفوق</button> <button class="alt">▼ لتحت</button> <button class="alt">${s.hidden?"إظهار":"إخفاء"}</button> <button class="del">مسح</button>`;
+    el.innerHTML=`<input value="${esc(s.title[lang]||"")}" placeholder="${esc(pick(s.title,lang))}"><button>حفظ الاسم</button> <button class="alt">▲ لفوق</button> <button class="alt">▼ لتحت</button> <button class="alt">${s.hidden?"مخفي الآن، أظهره":"ظاهر الآن، أخفيه"}</button> <button class="del">مسح</button>`;
     if(s.hidden)el.classList.add("off");
     const [name,up,down,vis,del]=el.querySelectorAll("button"), list=()=>C.sections.map(x=>({...x}));
     name.onclick=async()=>{const l=list();say("بيترجم…");l[n].title=await localize({...l[n].title,[lang]:el.querySelector("input").value.trim()},s.title);put({...C,sections:l})};
@@ -213,7 +213,7 @@ function list(){
   const sec=C.sections.find(s=>s.id===$("where").value), arr=items.filter(d=>d.data().section===sec?.id);
   arr.forEach((d,n)=>{
     const x=d.data(), off=(sec.off||[]).includes(d.id), el=document.createElement("div"); el.className="card"+(off?" off":"");
-    el.innerHTML=`${x.img?`<img src="${esc(x.img.split(" ")[0])}" alt="">`:""}<h3>${esc(pick(x.title,lang))}</h3><button>تعديل</button> <button class="alt">▲</button> <button class="alt">▼</button> <button class="alt">${off?"إظهار":"إخفاء"}</button> <button class="del">مسح</button><select aria-label="نقل لقسم"><option value="">انقل لقسم…</option>${C.sections.filter(s=>s.id!==sec.id).map(s=>`<option value="${esc(s.id)}">${esc(pick(s.title,lang))}</option>`).join("")}</select>`;
+    el.innerHTML=`${x.img?`<img src="${esc(x.img.split(" ")[0])}" alt="">`:""}<h3>${esc(pick(x.title,lang))}</h3><button>تعديل</button> <button class="alt">▲</button> <button class="alt">▼</button> <button class="alt">${off?"مخفي الآن، أظهره":"ظاهر الآن، أخفيه"}</button> <button class="del">مسح</button><select aria-label="نقل لقسم"><option value="">انقل لقسم…</option>${C.sections.filter(s=>s.id!==sec.id).map(s=>`<option value="${esc(s.id)}">${esc(pick(s.title,lang))}</option>`).join("")}</select>`;
     const [e,up,down,vis,r]=el.querySelectorAll("button");
     e.onclick=()=>{edit=d;draft=structuredClone(x);show(I,"i_",draft);$("editor").hidden=false;pics=[...(x.img||"").split(" "),...extras(d.id).map(e=>e.data().img)].filter(Boolean);drawShots();$("editor").scrollTop=0};
     const swap=async m=>{const o=arr[m];if(!o)return;const y=o.data();try{const w=F.writeBatch(db);w.set(d.ref,{...x,created:y.created});w.set(o.ref,{...y,created:x.created});await w.commit();clear();load()}catch{say("متحفظش: راجع القواعد")}};
