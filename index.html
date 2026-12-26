@@ -87,18 +87,42 @@ function toggleTheme(){const r=document.documentElement,dark=r.dataset.theme?r.d
   const set=()=>{r.dataset.theme=n;try{localStorage.setItem("theme",n)}catch{}};document.startViewTransition?document.startViewTransition(set):set()}
 const EMPTY={ar:"لسه مفيش محتوى هنا",en:"Nothing here yet",zh:"暂无内容",hi:"अभी कुछ नहीं है",es:"Aún no hay contenido"};
 const FIND={ar:["ابحث عن أي حاجة…","مفيش نتايج","نتايج البحث"],en:["Search anything…","No results","Results"],zh:["搜索…","没有结果","搜索结果"],hi:["कुछ भी खोजें…","कोई परिणाम नहीं","परिणाम"],es:["Buscar…","Sin resultados","Resultados"]};
-// smart search: Arabic normalising, typo tolerance, wrong keyboard layout, weighted fields
-const norm=t=>String(t||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
-const words=t=>norm(t).split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).map(w=>w.length>3&&w.startsWith("ال")?w.slice(2):w);
+// smart search: self-correcting, bilingual, sound-alike, synonyms, wrong keyboard
+const norm=t=>String(t||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/(\p{L})\1{2,}/gu,"$1");
+const split=t=>norm(t).split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+const stems=w=>[...new Set([w,w.replace(/^(وال|بال|ال|لل)(?=..)/,""),w.replace(/(ات|ين|ون|ها)$/,m=>w.length>4?"":m)])];
+const words=t=>split(t).flatMap(stems);
 const AK="ضصثقفغعهخحجدشسيبلاتنمكطئءؤرىةوزظ",EK="qwertyuiop[]asdfghjkl;'zxcvnm,./";
 const toEn=t=>[...t.replace(/لا/g,"b")].map(c=>EK[AK.indexOf(c)]||c).join("");
+const toAr=t=>[...t.toLowerCase().replace(/b/g,"لا")].map(c=>AK[EK.indexOf(c)]||c).join("");
+const SND={ب:"b",ت:"t",ث:"s",ج:"g",ح:"h",خ:"k",د:"d",ذ:"z",ر:"r",ز:"z",س:"s",ش:"sh",ص:"s",ض:"d",ط:"t",ظ:"z",غ:"g",ف:"f",ق:"k",ك:"k",ل:"l",م:"m",ن:"n",ه:"h"};
+const isAr=w=>/[\u0600-\u06ff]/.test(w);
+const bone=w=>(isAr(w)?[...w].map(c=>SND[c]||"").join(""):w.replace(/ph/g,"f").replace(/x/g,"ks").replace(/[cq]/g,"k").replace(/j/g,"g").replace(/v/g,"f").replace(/p/g,"b").replace(/[aeiouwy]/g,"")).replace(/(.)\1+/g,"$1");
+const SYN=["game games gaming play لعبه العاب لعب جيم جيمز juego 游戏 खेल","ai artificial intelligence ذكاء اصطناعي bot chatbot روبوت مساعد","web website site موقع مواقع ويب","app apps application تطبيق تطبيقات برنامج ابلكيشن","3d model models مجسم مجسمات موديل ثلاثي ابعاد blender","learn education study تعليم تعلم دراسه","space astronomy فلك فضاء نجوم","quran قران مصحف","translate language ترجمه لغه","shop store price متجر سعر شراء"].map(split);
+const CONTACT=split("contact email mail whatsapp linkedin phone تواصل اتصال كلمني ايميل واتس واتساب لينكد رقم");
+const STOP=new Set(split("the a an of for me show find search عايز عاوز اريد هات وريني ابحث عن في علي بتاع بتاعت"));
 function dist(a,b){const d=[...Array(a.length+1)].map((_,i)=>[i]);for(let j=0;j<=b.length;j++)d[0][j]=j;
   for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]!==b[j-1]));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}
   return d[a.length][b.length]}
-const near=(t,w)=>{if(w===t)return 1;if(w.startsWith(t))return .8;if(t.length>1&&w.includes(t))return .6;const max=t.length>6?2:t.length>3?1:0;return max&&Math.min(dist(t,w),dist(t,w.slice(0,t.length)))<=max?.4:0};
-function score(q,fields){let total=0;for(const t of q){let best=0;for(const [ws,k] of fields)for(const w of ws)best=Math.max(best,near(t,w)*k);if(!best)return 0;total+=best}return total}
-function search(text,list){const qs=[words(text),words(toEn(text))];
-  return list.map(([i,s])=>{const all=o=>words(Object.values(o||{}).join(" ")),f=[[all(i.title),5],[all(s.title),2],[all(i.desc),1],[all(i.price),1]];return[i,Math.max(score(qs[0],f),qs[1].length?score(qs[1],f)*.9:0)]}).filter(r=>r[1]).sort((a,b)=>b[1]-a[1]).map(r=>r[0])}
+function near(t,w){
+  if(w===t)return 1;if(w.startsWith(t))return .85;if(t.length>2&&w.includes(t))return .65;
+  const max=t.length>6?2:t.length>2?1:0;
+  if(max&&Math.min(dist(t,w),dist(t,w.slice(0,t.length)),dist(t,w.slice(0,t.length+1)))<=max)return .45;
+  if(t.length>2&&isAr(t)!==isAr(w)){const a=bone(t),b=bone(w);if(a.length>1&&(a===b||a.length>2&&b.startsWith(a)))return .5}
+  return 0}
+const expand=t=>{const out=stems(t).map(v=>[v,1]);for(const g of SYN)if(g.some(x=>x===t||stems(t).includes(x)||t.length>3&&dist(t,x)<2))g.forEach(x=>out.push([x,.6]));return out};
+function score(q,fields){let total=0,hit=0;for(const t of q){let best=0;for(const [v,m] of expand(t))for(const [ws,k] of fields)for(const w of ws){const n=m<1?(w===v?1:0):near(v,w);best=Math.max(best,n*m*k)}if(best){hit++;total+=best}}return{hit,total,all:hit===q.length}}
+const forms=text=>{const base=split(text),clean=base.filter(w=>!STOP.has(w)),q=clean.length?clean:base;
+  return[[q,1],[q.length>1?[q.join("")]:[],.9],[split(toEn(text)),.8],[split(toAr(text)),.8]].filter(f=>f[0].length)};
+// list: [item, section] pairs; returns the best matches first
+function search(text,list){const F=forms(text);
+  const res=list.map(([i,s])=>{const all=o=>words(Object.values(o||{}).join(" ")),link=words(String(i.link||"").replace(/^https?:\/\/(www\.)?/,""));
+    const f=[[all(i.title),5],[all(s.title),3],[all(i.desc),1.5],[all(i.price),1],[link,2]];
+    let full=0,part=0;for(const [q,m] of F){const r=score(q,f);if(r.all)full=Math.max(full,r.total/q.length*m);else if(m===1&&r.hit*2>=q.length)part=Math.max(part,r.total/q.length)}
+    return{i,s,full,part}});
+  const key=res.some(r=>r.full)?"full":"part";
+  return res.filter(r=>r[key]).sort((a,b)=>b[key]-a[key])}
+const asksContact=text=>forms(text).some(([q])=>q.some(t=>CONTACT.some(c=>near(t,c)>=.45&&t.length>2)));
 
 let loading=true,io;
 const visible=()=>(C.sections||[]).filter(s=>!s.hidden);
@@ -132,18 +156,18 @@ function card(i){const p=o=>esc(pick(o,lang));
   return `<article class="card rv">${shots(i,p(i.title))}<h3>${p(i.title)}</h3><div>${p(i.desc)}</div>${pick(i.price,lang)?`<p><b>${p(i.price)}</b></p>`:""}${url(i.link)?`<a class="btn" href="${url(i.link)}" target="_blank" rel="noopener">${UI[lang][0]}${ico("link")}</a>`:""}</article>`}
 function content(){
   const p=o=>esc(pick(o,lang)),secs=visible(),q=$("q").value.trim();
-  if(q){const r=search(q,secs.flatMap(s=>of(s).map(i=>[i,s])));
-    $("app").innerHTML=`<section><h2>${FIND[lang][2]} (${r.length})</h2><div class="grid">${r.map(card).join("")||`<p class="empty">${FIND[lang][1]}</p>`}</div></section>`}
-  else{
+  const found=q?search(q,secs.flatMap(s=>of(s).map(i=>[i,s]))):null,call=q&&asksContact(q);
+  const shown=found?[...new Set(found.map(r=>r.s))]:secs,list=x=>found?found.filter(r=>r.s===x).map(r=>r.i):of(x);
+  {
     const wa=String(C.whatsapp||"").replace(/\D/g,"");
     const c=[C.email&&["mailto:"+esc(C.email),"Email","mail"],wa&&["https://wa.me/"+wa,"WhatsApp","chat"],url(C.linkedin)&&[url(C.linkedin),"LinkedIn","in"]].filter(Boolean).map(([h,l,n])=>`<a class="btn" href="${h}">${ico(n)}${l}</a>`).join(" ");
     const photo=/^data:image\//.test(C.photo)?`<div class="orbit"><img src="${esc(C.photo)}" alt="${p(C.name)}"></div>`:"";
-    const hero=photo||pick(C.headline,lang)||pick(C.about,lang)?`<div class="hero"><div><h1>${p(C.headline)}</h1><p>${p(C.about)}</p></div>${photo}</div>`:"";
-    const body=hero+secs.map(s=>`<section id="s${esc(s.id)}"><h2 class="rv">${p(s.title)}</h2><div class="grid">${of(s).map(card).join("")||`<p class="empty">${EMPTY[lang]}</p>`}</div></section>`).join("")+(c?`<section class="contact rv"><h2>${UI[lang][1]}</h2>${c}</section>`:"");
-    $("app").innerHTML=body?`<div class="view">${body}</div>`:`<p class="soon">${loading?"…":{ar:"الموقع قيد التجهيز",en:"Coming soon",zh:"即将上线",hi:"जल्द आ रहा है",es:"Próximamente"}[lang]}</p>`;
+    const hero=!q&&(photo||pick(C.headline,lang)||pick(C.about,lang))?`<div class="hero"><div><h1>${p(C.headline)}</h1><p>${p(C.about)}</p></div>${photo}</div>`:"";
+    const body=hero+shown.map(s=>`<section id="s${esc(s.id)}"><h2 class="rv">${p(s.title)}</h2><div class="grid">${list(s).map(card).join("")||`<p class="empty">${EMPTY[lang]}</p>`}</div></section>`).join("")+(c&&(!q||call)?`<section class="contact rv"><h2>${UI[lang][1]}</h2>${c}</section>`:"");
+    $("app").innerHTML=body?`<div class="view">${body}</div>`:q?`<p class="soon">${FIND[lang][1]}</p>`:`<p class="soon">${loading?"…":{ar:"الموقع قيد التجهيز",en:"Coming soon",zh:"即将上线",hi:"जल्द आ रहा है",es:"Próximamente"}[lang]}</p>`;
   }
   io?.disconnect();io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("on");io.unobserve(e.target)}}));
-  $("app").querySelectorAll(".rv").forEach(e=>io.observe(e));fit();spy();
+  $("app").querySelectorAll(".rv").forEach(e=>q?e.classList.add("on"):io.observe(e));fit();spy();
 }
 function spy(){const h=document.documentElement,max=h.scrollHeight-innerHeight;$("bar").style.transform=`scaleX(${max>0?scrollY/max:0})`;
   let cur="";for(const s of visible()){const e=$("s"+s.id);if(e&&e.getBoundingClientRect().top<260)cur=s.id}
