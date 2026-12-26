@@ -268,8 +268,12 @@ chips();$("lang").addEventListener("change",chips);
 async function numbers(){const box=$("numbers");box.textContent="بيتحمّل…";
   try{const all=(await F.getDocs(F.collection(db,"stats"))).docs.map(d=>[d.id,d.data().n]).sort((a,b)=>b[1]-a[1]);
     const name=id=>{const d=items.find(x=>x.id===id);return d?pick(d.data().title,lang):null};
-    const block=(t,p)=>`<h3>${t}</h3>`+(all.filter(([k])=>k.startsWith(p)).map(([k,n])=>[p==="q_"?k.slice(2):name(k.slice(2)),n]).filter(r=>r[0]).slice(0,10).map(([l,n])=>`<div class="row"><h3>${esc(l)}</h3><b>${n}</b></div>`).join("")||"<p>لسه مفيش بيانات</p>");
-    box.innerHTML=block("أكتر عناصر اتفتحت","v_")+block("أكتر لينكات اتداست","l_")+block("الناس بتبحث عن إيه","q_")}
+    const block=(t,p)=>`<h3>${t}</h3>`+(all.filter(([k])=>k.startsWith(p)).map(([k,n])=>[p==="q_"?k.slice(2):name(k.slice(2)),n,k]).filter(r=>r[0]).slice(0,p==="q_"?100:10).map(([l,n,k])=>`<div class="row" data-k="${esc(k)}"><h3>${esc(l)}</h3><b>${n}</b></div>`).join("")||"<p>لسه مفيش بيانات</p>");
+    box.innerHTML=block("أكتر عناصر اتفتحت","v_")+block("أكتر لينكات اتداست","l_")+block("الناس بتبحث عن إيه","q_");
+    const del=ids=>async()=>{try{await Promise.all(ids.map(k=>F.deleteDoc(F.doc(db,"stats",k))));say("اتمسح");numbers()}catch{say("متمسحش")}};
+    const btn=(text,ids)=>{const b=document.createElement("button");b.type="button";b.className="del";b.textContent=text;confirmBtn(b,del(ids));return b};
+    for(const row of box.querySelectorAll('.row[data-k^="q_"]'))row.append(btn("مسح",[row.dataset.k]));
+    const qs=all.map(r=>r[0]).filter(k=>k.startsWith("q_"));if(qs.length)box.append(btn("مسح كل كلام البحث",qs))}
   catch{box.innerHTML="<p>انشر قواعد Firestore الجديدة الأول: انسخها من هنا والصقها في Firebase ← Firestore ← Rules</p>";const t=$("rules").querySelector("textarea").cloneNode(true);box.append(t)}}
 document.querySelector('[data-t="3"]').addEventListener("click",numbers);
 confirmBtn($("all"),async()=>{const b=$("all");b.disabled=true;say("بيترجم كل المحتوى…");failed=0;
