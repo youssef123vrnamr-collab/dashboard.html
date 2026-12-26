@@ -111,12 +111,13 @@ function decorate(){
 const th=document.body.appendChild(document.createElement("button"));th.id="theme";th.dataset.i=1;th.setAttribute("aria-label","تغيير الخلفية");th.innerHTML=ico("sun");th.onclick=toggleTheme;
 new MutationObserver(decorate).observe(document.body,{childList:true,subtree:true});decorate();
 let pics=[],busy=false,timer;
+const extras=id=>items.filter(d=>d.data().section==="_img:"+id).sort((a,b)=>a.data().created-b.data().created);
 function drawShots(){$("shots").replaceChildren(...pics.map((src,n)=>{const el=document.createElement("div");
   el.innerHTML=`<img src="${esc(src)}" alt=""><b>صورة ${n+1}</b><br><button data-i class="alt turn" aria-label="قدّمها">${ico("up")}</button><button data-i class="alt turn" aria-label="أخّرها">${ico("down")}</button><button data-i class="del" aria-label="مسح الصورة">${ico("trash")}</button>`;
   const [a,b,r]=el.querySelectorAll("button"),swap=m=>{if(m<0||m>=pics.length)return;[pics[n],pics[m]]=[pics[m],pics[n]];drawShots()};
   a.onclick=()=>swap(n-1);b.onclick=()=>swap(n+1);r.onclick=()=>{pics.splice(n,1);drawShots()};return el}))}
 // each photo is squeezed so that six fit in one Firestore document
-const squeeze=src=>new Promise((ok,no)=>{if(src.startsWith("data:")&&src.length<=145000)return ok(src);const m=new Image();m.onload=()=>{let size=900,q=.75,out;do{const r=Math.min(1,size/Math.max(m.width,m.height)),c=document.createElement("canvas");c.width=m.width*r;c.height=m.height*r;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q);size*=.85;q=Math.max(.5,q-.05)}while(out.length>145000);ok(out)};m.onerror=no;m.src=src});
+const squeeze=src=>new Promise((ok,no)=>{if(src.startsWith("data:")&&src.length<=450000)return ok(src);const m=new Image();m.onload=()=>{let size=1600,q=.9,out;do{const r=Math.min(1,size/Math.max(m.width,m.height)),c=document.createElement("canvas");c.width=m.width*r;c.height=m.height*r;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q);size*=.9;q=Math.max(.7,q-.04)}while(out.length>450000);ok(out)};m.onerror=no;m.src=src});
 const say=m=>{$("msg").textContent=m;clearTimeout(timer);if(m)timer=setTimeout(()=>$("msg").textContent="",7000)};
 if(!firebaseConfig.apiKey){say("حط إعدادات Firebase في أول السكريبت");await new Promise(()=>{})}
 const {initializeApp}=await import(V+"app.js");
@@ -147,7 +148,7 @@ function sections(){
     const move=d=>{const l=list(),m=n+d;if(m<0||m>=l.length)return;[l[n],l[m]]=[l[m],l[n]];put({...C,sections:l})};
     vis.onclick=()=>{const l=list();l[n].hidden=!s.hidden;put({...C,sections:l})};
     up.onclick=()=>move(-1); down.onclick=()=>move(1);
-    confirmBtn(del,async()=>{try{for(const d of items.filter(d=>d.data().section===s.id))await F.deleteDoc(d.ref)}catch{return say("متمسحش")}if(await put({...C,sections:C.sections.filter(x=>x.id!==s.id)}))load()});
+    confirmBtn(del,async()=>{try{for(const d of items.filter(d=>d.data().section===s.id)){for(const e of extras(d.id))await F.deleteDoc(e.ref);await F.deleteDoc(d.ref)}}catch{return say("متمسحش")}if(await put({...C,sections:C.sections.filter(x=>x.id!==s.id)}))load()});
     $("secs").append(el);
   });
   if(C.sections.some(s=>s.id===chosen))$("where").value=chosen;
@@ -160,17 +161,17 @@ function list(){
     const x=d.data(), off=(sec.off||[]).includes(d.id), el=document.createElement("div"); el.className="card"+(off?" off":"");
     el.innerHTML=`${x.img?`<img src="${esc(x.img.split(" ")[0])}" alt="">`:""}<h3>${esc(pick(x.title,lang))}</h3><button>تعديل</button> <button class="alt">▲</button> <button class="alt">▼</button> <button class="alt">${off?"إظهار":"إخفاء"}</button> <button class="del">مسح</button><select aria-label="نقل لقسم"><option value="">انقل لقسم…</option>${C.sections.filter(s=>s.id!==sec.id).map(s=>`<option value="${esc(s.id)}">${esc(pick(s.title,lang))}</option>`).join("")}</select>`;
     const [e,up,down,vis,r]=el.querySelectorAll("button");
-    e.onclick=()=>{edit=d;draft=structuredClone(x);show(I,"i_",draft);pics=(x.img||"").split(" ").filter(Boolean);drawShots();$("item").scrollIntoView()};
+    e.onclick=()=>{edit=d;draft=structuredClone(x);show(I,"i_",draft);pics=[...(x.img||"").split(" "),...extras(d.id).map(e=>e.data().img)].filter(Boolean);drawShots();$("item").scrollIntoView()};
     const swap=async m=>{const o=arr[m];if(!o)return;const y=o.data();try{const w=F.writeBatch(db);w.set(d.ref,{...x,created:y.created});w.set(o.ref,{...y,created:x.created});await w.commit();clear();load()}catch{say("متحفظش: راجع القواعد")}};
     up.onclick=()=>swap(n-1); down.onclick=()=>swap(n+1);
     vis.onclick=()=>put({...C,sections:C.sections.map(s=>s.id===sec.id?{...s,off:off?s.off.filter(i=>i!==d.id):[...(s.off||[]),d.id]}:s)});
     el.querySelector("select").onchange=async ev=>{const to=ev.target.value;try{await F.setDoc(d.ref,{...x,section:to});
       if(off)await put({...C,sections:C.sections.map(s=>s.id===to?{...s,off:[...(s.off||[]),d.id]}:s)});clear();say("اتنقل");load()}catch{say("متنقلش")}};
-    confirmBtn(r,async()=>{try{await F.deleteDoc(d.ref);if(edit?.id===d.id)clear();load()}catch{say("متمسحش")}});
+    confirmBtn(r,async()=>{try{for(const e of extras(d.id))await F.deleteDoc(e.ref);await F.deleteDoc(d.ref);if(edit?.id===d.id)clear();load()}catch{say("متمسحش")}});
     $("list").append(el);
   });
   const hid=C.sections.reduce((t,s)=>t+items.filter(d=>d.data().section===s.id&&(s.hidden||(s.off||[]).includes(d.id))).length,0);
-  $("stats").innerHTML=[[C.sections.length,"أقسام"],[items.length,"عناصر"],[hid,"مخفي"]].map(([v,l])=>`<div><b>${v}</b>${l}</div>`).join("");
+  $("stats").innerHTML=[[C.sections.length,"أقسام"],[items.filter(d=>!String(d.data().section).startsWith("_img:")).length,"عناصر"],[hid,"مخفي"]].map(([v,l])=>`<div><b>${v}</b>${l}</div>`).join("");
 }
 async function load(){items=(await F.getDocs(col)).docs.sort((a,b)=>a.data().created-b.data().created);sections()}
 const clear=()=>{edit=null;draft={};pics=[];drawShots();show(I,"i_",draft);$("file").value=""};
@@ -185,15 +186,17 @@ $("save").onclick=async()=>{try{const x=structuredClone(read(P,"p_",profile));de
 $("addsec").onclick=async()=>{const v=$("newsec").value.trim();if(!v)return say("اكتب اسم القسم");if(await put({...C,sections:[...C.sections,{id:String(Date.now()),title:{[lang]:v}}]}))$("newsec").value=""};
 $("add").onclick=async()=>{
   if(!$("where").value)return say("اعمل قسم الأول");
+  if(busy)return say("استنى الصور تخلص تحميل");
   try{
     const x=read(I,"i_",draft);
     if(!pick(x.title,lang))return say("اكتب اسم العنصر");
-    x.section=$("where").value; x.created=x.created||Date.now();
-    if(busy)return say("استنى الصور تخلص تحميل");
-    x.img=pics.join(" ");
-    if(x.img.length>900000)return say("الصورة كبيرة");
-    await F.setDoc(edit?edit.ref:F.doc(col),x);clear();say("اتحفظ");load();
-  }catch{say("متحفظش: راجع القواعد أو الصورة")}
+    x.section=$("where").value; x.created=x.created||Date.now(); x.img=pics[0]||"";
+    const ref=edit?edit.ref:F.doc(col), w=F.writeBatch(db);
+    w.set(ref,x); extras(ref.id).forEach(e=>w.delete(e.ref));
+    pics.slice(1).forEach((img,n)=>w.set(F.doc(col),{title:{},desc:{},price:{},link:"",img,section:"_img:"+ref.id,created:n}));
+    say("بيتحفظ…");$("add").disabled=true;await w.commit();clear();say("اتحفظ");await load();
+  }catch{say("متحفظش: راجع النت أو القواعد")}
+  $("add").disabled=false;
 };
 const shrink=file=>new Promise((ok,no)=>{const m=new Image();m.onload=()=>{const r=Math.min(1,900/Math.max(m.width,m.height)),c=document.createElement("canvas");c.width=m.width*r;c.height=m.height*r;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.7))};m.onerror=no;m.src=URL.createObjectURL(file)});
 const why=e=>say(({"auth/operation-not-allowed":"فعّل Email/Password من Authentication ← Sign-in method","auth/configuration-not-found":"افتح Authentication واضغط Get started وفعّل Email/Password","auth/unauthorized-domain":"ضيف دومين الموقع في Authorized domains","auth/email-already-in-use":"الإيميل ده متسجل، استخدم دخول","auth/invalid-credential":"الإيميل أو كلمة السر غلط، أو الحساب لسه ما اتعملش","auth/weak-password":"كلمة السر لازم 6 حروف على الأقل","auth/invalid-email":"الإيميل مكتوب غلط","auth/admin-restricted-operation":"التسجيل مقفول من Authentication ← Settings ← User actions"}[e.code]||"حصل خطأ")+" ("+e.code+")");
