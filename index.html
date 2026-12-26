@@ -116,11 +116,16 @@ const expand=t=>{const out=stems(t).map(v=>[v,1]);for(const g of SYN)if(g.some(x
 function score(q,fields){let total=0,hit=0;for(const t of q){let best=0;for(const [v,m] of expand(t))for(const [ws,k] of fields)for(const w of ws){const n=m<1?(w===v?1:0):near(v,w);best=Math.max(best,n*m*k)}if(best){hit++;total+=best}}return{hit,total,all:hit===q.length}}
 const forms=text=>{const base=split(text),clean=base.filter(w=>!STOP.has(w)),q=clean.length?clean:base;
   return[[q,1],[q.length>1?[q.join("")]:[],.9],[split(toEn(text)),.8],[split(toAr(text)),.8]].filter(f=>f[0].length)};
+const alt={};
+async function widen(q){if(alt[q])return;alt[q]=[];
+  await Promise.all(["en","ar"].map(async to=>{try{const j=await(await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${to}&dt=t&q=${encodeURIComponent(q)}`)).json();alt[q].push(j[0].map(x=>x[0]).join(""))}catch{}}));
+  if($("q").value.trim()===q)content()}
 // list: [item, section] pairs; returns the best matches first
-function search(text,list){const F=forms(text);
+function search(text,list){const F=[...forms(text),...(alt[text]||[]).map(t=>[split(t),.9]).filter(f=>f[0].length)],phrase=norm(text);
   const res=list.map(([i,s])=>{const all=o=>words(Object.values(o||{}).join(" ")),link=words(String(i.link||"").replace(/^https?:\/\/(www\.)?/,""));
     const f=[[all(i.title),5],[all(s.title),3],[all(i.desc),1.5],[all(i.price),1],[link,2]];
     let full=0,part=0;for(const [q,m] of F){const r=score(q,f);if(r.all)full=Math.max(full,r.total/q.length*m);else if(m===1&&r.hit*2>=q.length)part=Math.max(part,r.total/q.length)}
+    if(full&&phrase.length>2&&norm(Object.values({...i.title}).concat(Object.values({...i.desc})).join(" ")).includes(phrase))full+=3;
     return{i,s,full,part}});
   const key=res.some(r=>r.full)?"full":"part";
   return res.filter(r=>r[key]).sort((a,b)=>b[key]-a[key])}
@@ -206,7 +211,7 @@ function render(){
   content();route();
 }
 $("theme").innerHTML=ico("sun");$("theme").onclick=toggleTheme;$("fi").innerHTML=ico("search");
-let st;$("q").oninput=()=>{clearTimeout(st);st=setTimeout(()=>{const t=norm($("q").value).replace(/[\/]/g," ").trim().slice(0,30);if(t.length>1)count("q_"+t)},1500);scrollTo({top:0,behavior:"instant"});content()};
+let st,wt;$("q").oninput=()=>{clearTimeout(wt);wt=setTimeout(()=>{const q=$("q").value.trim();if(q.length>2&&!search(q,visible().flatMap(s=>of(s).map(i=>[i,s]))).some(r=>r.full))widen(q)},500);clearTimeout(st);st=setTimeout(()=>{const t=norm($("q").value).replace(/[\/]/g," ").trim().slice(0,30);if(t.length>1)count("q_"+t)},1500);scrollTo({top:0,behavior:"instant"});content()};
 addEventListener("scroll",spy,{passive:true});
 addEventListener("pointermove",e=>{const c=e.target.closest?.(".card");if(c){const r=c.getBoundingClientRect();c.style.setProperty("--x",e.clientX-r.left+"px");c.style.setProperty("--y",e.clientY-r.top+"px")}},{passive:true});
 let snap="";
