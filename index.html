@@ -117,7 +117,7 @@ const esc=s=>String(s||"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const LANGS={ar:"العربية",en:"English",zh:"中文",hi:"हिन्दी",es:"Español"};
 const pick=(o,l)=>o?.[l]||o?.en||o?.ar||Object.values(o||{}).find(Boolean)||"";
 
-const UI={ar:["افتح اللينك","تواصل معايا"],en:["Open link","Contact"],zh:["打开链接","联系我"],hi:["लिंक खोलें","संपर्क करें"],es:["Abrir enlace","Contacto"]};
+const UI={ar:["افتح اللينك","تواصل معنا"],en:["Open link","Contact"],zh:["打开链接","联系我们"],hi:["लिंक खोलें","संपर्क करें"],es:["Abrir enlace","Contacto"]};
 let C={sections:[]}, items=[];
 const saved=(navigator.language||"").slice(0,2); let lang=LANGS[saved]?saved:"en";
 const url=s=>/^https?:\/\//i.test(s||"")?esc(s):"";
