@@ -60,7 +60,7 @@ for(const n of ["contextmenu","selectstart","dragstart"])document.addEventListen
 document.addEventListener("pointerdown",e=>{if(!ok(e.target))getSelection().removeAllRanges()},true)}
 </script>
 </head>
-<body><main><h1>لوحة التحكم</h1><a href="https://dashboardhtml-3prt.vercel.app/" target="_blank" rel="noopener">افتح موقع العملاء</a><p id="msg" role="status"></p>
+<body><main><h1>لوحة التحكم</h1><a href="https://lansa-store.vercel.app/" target="_blank" rel="noopener">افتح موقع العملاء</a><p id="msg" role="status"></p>
 
 <div id="boot" role="status" aria-label="جاري التحميل"></div><div id="login" hidden><input id="em" type="email" placeholder="الإيميل"><input id="pw" type="password" placeholder="كلمة السر"><button id="in">دخول</button> <button id="up" hidden>إنشاء حساب الأدمن</button></div>
 <div id="panel" hidden><p id="shield"></p><details id="rules" hidden open><summary>قواعد Firestore الجديدة: انسخها وانشرها، وبعدين حدّث الصفحة</summary><textarea readonly dir="ltr" style="min-height:260px">rules_version = '2';
