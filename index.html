@@ -65,7 +65,7 @@ mark{background:#6366f140;color:inherit;border-radius:4px}
 .find{border-radius:99px;padding:0 18px}#theme,#lang summary{border-radius:99px}header{border-radius:0 0 26px 26px;box-shadow:0 10px 30px #0000000d}
 html{scroll-padding-top:145px}header.mini nav{display:flex}
 header .find{display:none}header.searching .find{display:flex;animation:pop .25s}
-#sbtn,#theme{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:99px;background:var(--soft);color:var(--fg)}header.searching #sbtn{background:var(--fg);color:var(--bg)}
+#sbtn,#theme{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:99px;background:var(--soft);color:var(--fg)}header.filtering #sbtn,header.searching #sbtn{background:var(--fg);color:var(--bg)}
 #menu{margin:12px 0 0;padding:5px;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:24px}
 #menu .s{flex:1 0 0;min-width:96px;padding:8px 6px;border:0;border-radius:19px;background:none;box-shadow:none;white-space:normal;line-height:1.35;font-size:.82rem}
 #menu .s[aria-current=page]{box-shadow:0 4px 14px #4338ca45}
@@ -228,9 +228,15 @@ function render(){
   content();route();
 }
 $("theme").innerHTML=ico("sun");$("theme").onclick=toggleTheme;$("fi").innerHTML=ico("search");$("sbtn").innerHTML=ico("search");
-$("sbtn").onclick=()=>{const open=document.querySelector("header").classList.toggle("searching");$("sbtn").innerHTML=ico(open?"x":"search");if(open)$("q").focus();else if($("q").value){$("q").value="";content()}};
+$("sbtn").onclick=()=>{const open=document.querySelector("header").classList.toggle("searching");document.querySelector("header").classList.remove("filtering");$("sbtn").innerHTML=ico(open?"x":"search");if(open)$("q").focus();else if($("q").value){$("q").value="";content()}};
 let st,wt;$("q").oninput=()=>{clearTimeout(wt);wt=setTimeout(()=>{const q=$("q").value.trim();if(q.length>2&&!search(q,visible().flatMap(s=>of(s).map(i=>[i,s]))).some(r=>r.full))widen(q)},500);clearTimeout(st);st=setTimeout(()=>{const t=norm($("q").value).replace(/[\/]/g," ").trim().slice(0,30);if(t.length>1)count("q_"+t)},1500);scrollTo({top:0,behavior:"instant"});content()};
-addEventListener("scroll",spy,{passive:true});$("menu").addEventListener("scroll",fade,{passive:true});addEventListener("resize",fade);
+addEventListener("scroll",spy,{passive:true});
+// a real finger or wheel scroll closes the search box; results stay until cleared
+function closeSearch(){const h=document.querySelector("header");if(!h.classList.contains("searching"))return;
+  h.classList.remove("searching");h.classList.toggle("filtering",!!$("q").value.trim());$("q").blur();$("sbtn").innerHTML=ico("search")}
+let ty=null;addEventListener("touchstart",e=>ty=e.target.closest("header")?null:e.touches[0].clientY,{passive:true});
+addEventListener("touchmove",e=>{if(ty!==null&&Math.abs(e.touches[0].clientY-ty)>12)closeSearch()},{passive:true});
+addEventListener("wheel",e=>{if(!e.target.closest?.("header"))closeSearch()},{passive:true});$("menu").addEventListener("scroll",fade,{passive:true});addEventListener("resize",fade);
 addEventListener("pointermove",e=>{const c=e.target.closest?.(".card");if(c){const r=c.getBoundingClientRect();c.style.setProperty("--x",e.clientX-r.left+"px");c.style.setProperty("--y",e.clientY-r.top+"px")}},{passive:true});
 let snap="";
 try{snap=localStorage.getItem("site1")||"";if(snap){({C,items}=JSON.parse(snap));loading=false}}catch{}
