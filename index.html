@@ -142,7 +142,7 @@ new MutationObserver(()=>document.querySelectorAll(".orbit img:not([data-cut])")
 </script>
 <script>document.addEventListener("click",e=>{if(e.target.closest?.(".reach"))document.querySelector("section.contact")?.scrollIntoView({behavior:"smooth",block:"center"})})</script>
 <style>.pr{margin:0 0 16px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}.pr .amt{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}.pr b{font-size:1.7rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}.pr b.gratis{color:#0d9468}.pr s{opacity:.6}.pr em{font-style:normal;font-size:.85rem;font-weight:700;color:#d6336c}.pr small{opacity:.75;font-size:.9rem}.tag{font-size:.8rem;font-weight:700;padding:3px 12px;border-radius:99px;background:#4f46e5;color:#fff}.tag.offer{background:#c2255c}.tag.chance{background:#a85b00}.tag.limited{background:#b02a2a}.tag.new{background:#0b7a57}.tag.paid{background:#555}
-.card:not(.full) .desc.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.card .desc.clamp{margin-bottom:6px}.readmore{display:block;background:none;border:0;box-shadow:none;padding:6px 0;min-height:36px;margin:0 0 12px;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}.readmore[hidden]{display:none}</style>
+.card:not(.full) .desc.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.card .desc.clamp{margin-bottom:6px}.readmore{display:block;text-align:start;background:none;border:0;box-shadow:none;padding:6px 0;min-height:36px;margin:0 0 12px;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}.readmore[hidden]{display:none}</style>
 </head>
 <body><div id="bar"></div><main><header><nav><b id="brand"></b><div class="tools"><button id="sbtn" aria-label="Search"></button><button id="theme" aria-label="Theme"></button><details id="lang"><summary aria-label="Language"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span id="cur"></span></summary><div id="langs"></div></details></div></nav><label class="find"><span id="fi"></span><input id="q" type="search" autocomplete="off"></label><div id="menu"></div></header><div id="app"></div></main><div id="page" role="dialog" aria-modal="true" hidden></div>
 <script type="module">
@@ -277,6 +277,8 @@ function priceHTML(p,l){let raw=p?.x||{};
   const has=v=>v!==""&&v!=null&&isFinite(v),free=x.tag==="free";
   let main=free?TAGS.free[k]:has(x.n)?(rate?"≈ ":"")+money(+x.n):"",sub="";
   if(x.d>0)sub=FOR[k]+" "+new Intl.NumberFormat(L,{style:"unit",unit:x.u||"day",unitDisplay:"long"}).format(+x.d);
+  const ENDS=["ينتهي يوم","Ends","截止日期","समाप्ति","Termina el"];
+  if(!free&&x.end)sub=ENDS[k]+" "+new Intl.DateTimeFormat(L,{day:"numeric",month:"long"}).format(new Date(x.end+"T12:00"));
   if(free&&has(x.n)&&+x.n>0)sub+=(sub?"، ":"")+THEN[k]+" "+money(+x.n);
   const old=!free&&has(x.old)&&+x.old>+x.n&&has(x.n)?`<s>${money(+x.old)}</s><em dir="ltr">-${Math.round((1-x.n/x.old)*100)}%</em>`:"";
   const tag=TAGS[x.tag]&&!free?`<span class="tag ${x.tag}">${TAGS[x.tag][k]}</span>`:"";
