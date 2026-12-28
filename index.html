@@ -261,24 +261,36 @@ addEventListener("pointerup",drop);addEventListener("pointercancel",drop);
 addEventListener("pointerover",e=>hov=e.target.closest?.(".card")||null);
 addEventListener("scroll",()=>{if(!matchMedia("(hover:hover)").matches)moved=Date.now()},{passive:true});
 
+// "3.000", "3,000" and "٣٠٠٠" all mean three thousand
+const num=v=>{let s=String(v??"").replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/٫/g,".").replace(/[٬،\s]/g,"");
+  if(/^\d{1,3}([.,]\d{3})+$/.test(s))s=s.replace(/[.,]/g,"");else s=s.replace(",",".");return s===""?NaN:Number(s)};
 const TAGS={free:["مجاني","Free","免费","मुफ़्त","Gratis"],offer:["عرض خاص","Special offer","特惠","विशेष ऑफ़र","Oferta"],chance:["فرصة","Opportunity","机会","अवसर","Oportunidad"],limited:["لفترة محدودة","Limited time","限时","सीमित समय","Tiempo limitado"],new:["جديد","New","新品","नया","Nuevo"],paid:["مدفوع","Paid","付费","सशुल्क","De pago"]};
 const LI={ar:0,en:1,zh:2,hi:3,es:4},FOR=["لمدة","for","期限","अवधि","durante"],THEN=["وبعدها","then","之后","इसके बाद","después"],LOC={ar:"ar-EG-u-nu-latn",en:"en-US",zh:"zh-CN",hi:"hi-IN",es:"es-ES"};
-function priceHTML(p,l){const x=p?.x||{},t=pick(p,l),k=LI[l]??0,L=LOC[l]||"en-US";
+function priceHTML(p,l){const raw=p?.x||{},base=raw.c,to=typeof visitor==="string"?visitor:base,rate=base&&to&&to!==base?rates[base]?.[to]:0;
+  const conv=v=>{const n=num(v);return isNaN(n)?"":rate?Math.round(n*rate*100)/100:n};
+  const x={...raw,n:conv(raw.n),old:conv(raw.old),c:rate?to:base},t=pick(p,l),k=LI[l]??0,L=LOC[l]||"en-US";
   const money=v=>x.c?new Intl.NumberFormat(L,{style:"currency",currency:x.c,minimumFractionDigits:0,maximumFractionDigits:2}).format(v):new Intl.NumberFormat(L).format(v);
   const has=v=>v!==""&&v!=null&&isFinite(v),free=x.tag==="free";
-  let main=free?TAGS.free[k]:has(x.n)?money(+x.n):"",sub="";
+  let main=free?TAGS.free[k]:has(x.n)?(rate?"≈ ":"")+money(+x.n):"",sub="";
   if(x.d>0)sub=FOR[k]+" "+new Intl.NumberFormat(L,{style:"unit",unit:x.u||"day",unitDisplay:"long"}).format(+x.d);
   if(free&&has(x.n)&&+x.n>0)sub+=(sub?"، ":"")+THEN[k]+" "+money(+x.n);
   const old=!free&&has(x.old)&&+x.old>+x.n&&has(x.n)?`<s>${money(+x.old)}</s><em dir="ltr">-${Math.round((1-x.n/x.old)*100)}%</em>`:"";
   const tag=TAGS[x.tag]&&!free?`<span class="tag ${x.tag}">${TAGS[x.tag][k]}</span>`:"";
   if(!tag&&!main&&!sub&&!t)return "";
-  return `<div class="pr">${tag}${main?`<div class="amt"><b class="${free?"gratis":""}">${main}</b>${old}</div>`:""}${sub?`<small>${sub}</small>`:""}${t?`<small>${esc(t)}</small>`:""}</div>`}
+  return `<div class="pr"${rate?' data-approx="1"':""}>${tag}${main?`<div class="amt"><b class="${free?"gratis":""}">${main}</b>${old}</div>`:""}${sub?`<small>${sub}</small>`:""}${t?`<small>${esc(t)}</small>`:""}</div>`}
+// show prices in the visitor's own currency (country taken from the device's time zone)
+const ZONES={"Africa/Cairo":"EGP","Egypt":"EGP","Asia/Riyadh":"SAR","Asia/Dubai":"AED","Asia/Kuwait":"KWD","Asia/Qatar":"QAR","Asia/Bahrain":"BHD","Asia/Muscat":"OMR","Asia/Amman":"JOD","Asia/Baghdad":"IQD","Asia/Beirut":"LBP","Africa/Tripoli":"LYD","Africa/Tunis":"TND","Africa/Algiers":"DZD","Africa/Casablanca":"MAD","Africa/Khartoum":"SDG","Europe/London":"GBP","Europe/Istanbul":"TRY","Europe/Moscow":"RUB","Europe/Zurich":"CHF","Asia/Kolkata":"INR","Asia/Calcutta":"INR","Asia/Shanghai":"CNY","Asia/Tokyo":"JPY"};
+const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||"";
+const visitor=ZONES[tz]||(tz.startsWith("Europe/")?"EUR":/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax)/.test(tz)?"CAD":/^(America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Detroit|Anchorage)|Pacific\/Honolulu)/.test(tz)?"USD":tz?"USD":"");
+const rates={},asked=new Set();
+function needRates(list){for(const i of list){const b=i.price?.x?.c;if(!b||!visitor||b===visitor||asked.has(b))continue;asked.add(b);
+  fetch("https://open.er-api.com/v6/latest/"+b).then(r=>r.json()).then(j=>{if(j.result==="success"){rates[b]=j.rates;render()}}).catch(()=>asked.delete(b))}}
 const MORE={ar:["عرض المزيد","عرض أقل"],en:["Show more","Show less"],zh:["展开","收起"],hi:["और देखें","कम देखें"],es:["Ver más","Ver menos"]};
 function clampCheck(){document.querySelectorAll(".card:not(.full) .readmore").forEach(b=>{const d=b.previousElementSibling;if(d.classList.contains("clamp"))b.hidden=d.scrollHeight<=d.clientHeight+2})}
 addEventListener("resize",clampCheck);document.fonts?.ready.then(clampCheck);
 function card(i){const p=o=>esc(pick(o,lang));
   return `<article class="card rv" tabindex="0" data-id="${esc(i.id)}">${shots(i,p(i.title))}<h3>${p(i.title)}</h3><div class="desc clamp">${p(i.desc)}</div><button type="button" class="readmore" aria-expanded="false" hidden>${MORE[lang][0]}</button>${priceHTML(i.price,lang)}${url(i.link)?`<a class="btn" href="${url(i.link)}" target="_blank" rel="noopener">${UI[lang][0]}${ico("link")}</a>`:""}</article>`}
-function content(){
+function content(){needRates(items);
   const p=o=>esc(pick(o,lang)),secs=visible(),q=$("q").value.trim();
   const found=q?search(q,secs.flatMap(s=>of(s).map(i=>[i,s]))):null,call=q&&asksContact(q);
   const shown=found?[...new Set(found.map(r=>r.s))]:secs,list=x=>found?found.filter(r=>r.s===x).map(r=>r.i):of(x);
@@ -288,7 +300,7 @@ function content(){
     const photo=/^data:image\//.test(C.photo)?`<div class="orbit"><img src="${esc(C.photo)}" alt="${p(C.name)}"></div>`:"";
     const hero=!q&&(photo||pick(C.headline,lang)||pick(C.about,lang))?`<div class="hero"><div><h1>${p(C.headline)}</h1><p>${p(C.about)}</p>${C.email||C.whatsapp||C.linkedin?`<button type="button" class="reach">${UI[lang][1]}<span aria-hidden="true">↓</span></button>`:""}</div>${photo}</div>`:"";
     const body=hero+shown.map(s=>`<section id="s${esc(s.id)}"><h2 class="rv">${p(s.title)}</h2><div class="grid">${list(s).map(card).join("")||`<p class="empty">${EMPTY[lang]}</p>`}</div></section>`).join("")+(c&&(!q||call)?`<section class="contact rv"><h2>${UI[lang][1]}</h2>${c}</section><p class="copy" dir="ltr">© 2026 LANSA Tech</p>`:"");
-    $("app").innerHTML=body?`<div class="view">${body}</div>`:q?`<p class="soon">${FIND[lang][1]}</p>`:`<p class="soon">${loading?"…":{ar:"الموقع قيد التجهيز",en:"Coming soon",zh:"即将上线",hi:"जल्द आ रहा है",es:"Próximamente"}[lang]}</p>`;
+    $("app").innerHTML=body?`<div class="view">${body}${Object.keys(rates).length?`<p class="copy" dir="ltr"><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></p>`:""}</div>`:q?`<p class="soon">${FIND[lang][1]}</p>`:`<p class="soon">${loading?"…":{ar:"الموقع قيد التجهيز",en:"Coming soon",zh:"即将上线",hi:"जल्द आ रहा है",es:"Próximamente"}[lang]}</p>`;
   }
   io?.disconnect();io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("on");io.unobserve(e.target)}}));
   $("app").querySelectorAll(".rv").forEach(e=>q?e.classList.add("on"):io.observe(e));watch($("app"));fit();spy();
