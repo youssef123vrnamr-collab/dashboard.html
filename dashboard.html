@@ -212,9 +212,10 @@ function priceHTML(p,l){let raw=p?.x||{};
   if(!free&&x.end)sub=ENDS[k]+" "+new Intl.DateTimeFormat(L,{day:"numeric",month:"long"}).format(new Date(x.end+"T12:00"));
   if(free&&has(x.n)&&+x.n>0)sub+=(sub?"، ":"")+THEN[k]+" "+money(+x.n);
   const old=!free&&has(x.old)&&+x.old>+x.n&&has(x.n)?`<s>${money(+x.old)}</s><em dir="ltr">-${Math.round((1-x.n/x.old)*100)}%</em>`:"";
-  const tag=TAGS[x.tag]&&!free?`<span class="tag ${x.tag}">${TAGS[x.tag][k]}</span>`:"";
+  const merged=!!TAGS[x.tag]&&!free&&!!t&&t.length<=28;
+  const tag=TAGS[x.tag]&&!free?`<span class="tag ${x.tag}">${merged?esc(t):TAGS[x.tag][k]}</span>`:"";
   if(!tag&&!main&&!sub&&!t)return "";
-  return `<div class="pr"${rate?' data-approx="1"':""}>${tag}${main?`<div class="amt"><b class="${free?"gratis":""}">${main}</b>${old}</div>`:""}${sub?`<small>${sub}</small>`:""}${t?`<small>${esc(t)}</small>`:""}</div>`}
+  return `<div class="pr"${rate?' data-approx="1"':""}>${tag}${main?`<div class="amt"><b class="${free?"gratis":""}">${main}</b>${old}</div>`:""}${sub?`<small>${sub}</small>`:""}${t&&!merged?`<small>${esc(t)}</small>`:""}</div>`}
 const XF=["tag","n","c","old","d","u","end"];
 $("i_price").parentElement.insertAdjacentHTML("beforebegin",`<label>الحالة<select id="x_tag"><option value="">بدون</option>${Object.entries(TAGS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("")}</select></label><label>السعر<input id="x_n" inputmode="decimal"></label><label>العملة<select id="x_c"><option value="EGP">جنيه مصري</option><option value="USD">دولار</option><option value="EUR">يورو</option><option value="SAR">ريال سعودي</option><option value="AED">درهم إماراتي</option><option value="">رقم بدون عملة</option></select></label><label>السعر قبل الخصم<input id="x_old" inputmode="decimal"></label><label>المدة (مثلاً مدة المجاني أو العرض)<input id="x_d" type="number" min="0" step="1" inputmode="numeric"></label><label>وحدة المدة<select id="x_u"><option value="day">يوم</option><option value="week">أسبوع</option><option value="month">شهر</option><option value="year">سنة</option></select></label><input id="x_end" type="hidden"><small id="x_until"></small><div id="x_view" class="card" hidden></div>`);
 // the offer's last day is counted from the day the duration is set; a free period is per customer, so it never expires
