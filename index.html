@@ -143,6 +143,18 @@ new MutationObserver(()=>document.querySelectorAll(".orbit img:not([data-cut])")
 <script>document.addEventListener("click",e=>{if(e.target.closest?.(".reach"))document.querySelector("section.contact")?.scrollIntoView({behavior:"smooth",block:"center"})})</script>
 <style>.pr{margin:0 0 16px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}.pr .amt{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}.pr b{font-size:1.7rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}.pr b.gratis{color:#0d9468}.pr s{opacity:.6}.pr em{font-style:normal;font-size:.85rem;font-weight:700;color:#d6336c}.pr small{opacity:.75;font-size:.9rem}.tag{font-size:.8rem;font-weight:700;padding:3px 12px;border-radius:99px;background:#4f46e5;color:#fff}.tag.offer{background:#c2255c}.tag.chance{background:#a85b00}.tag.limited{background:#b02a2a}.tag.new{background:#0b7a57}.tag.paid{background:#555}
 .card:not(.full) .desc.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.card .desc.clamp{margin-bottom:6px}.readmore{display:block;text-align:start;background:none;border:0;box-shadow:none;padding:6px 0;min-height:36px;margin:0 0 12px;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}.readmore[hidden]{display:none}</style>
+<style>
+/* every card keeps the same size, with or without a price */
+.card:not(.full){position:relative;display:flex;flex-direction:column;align-items:stretch}
+.card:not(.full) .shots{aspect-ratio:1/1!important}.card:not(.full) .shots img{object-fit:contain}
+.card:not(.full) h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card:not(.full) .desc.clamp{min-height:3lh}.card:not(.full) .readmore[hidden]{display:block;visibility:hidden}
+.card .foot{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:96px;margin-top:auto}
+.card .foot .pr{display:block;margin:0;flex:1;min-width:0}.card .foot .pr .amt{gap:2px 8px}.card .foot .pr b{font-size:1.3rem}.card .foot .pr s,.card .foot .pr em{font-size:.8rem}
+.card .foot .pr small{display:inline-block;margin-inline-end:8px;font-size:.78rem}
+.card .foot .btn{flex:none;margin:0 0 0 0;margin-inline-start:auto;padding:10px 14px;font-size:.9rem}
+.card:has(.shots) .foot .tag{position:absolute;top:12px;inset-inline-start:12px;z-index:2;box-shadow:0 2px 8px #0006}
+</style>
 </head>
 <body><div id="bar"></div><main><header><nav><b id="brand"></b><div class="tools"><button id="sbtn" aria-label="Search"></button><button id="theme" aria-label="Theme"></button><details id="lang"><summary aria-label="Language"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span id="cur"></span></summary><div id="langs"></div></details></div></nav><label class="find"><span id="fi"></span><input id="q" type="search" autocomplete="off"></label><div id="menu"></div></header><div id="app"></div></main><div id="page" role="dialog" aria-modal="true" hidden></div>
 <script type="module">
@@ -295,7 +307,7 @@ const MORE={ar:["عرض المزيد","عرض أقل"],en:["Show more","Show les
 function clampCheck(){document.querySelectorAll(".card:not(.full) .readmore").forEach(b=>{const d=b.previousElementSibling;if(d.classList.contains("clamp"))b.hidden=d.scrollHeight<=d.clientHeight+2})}
 addEventListener("resize",clampCheck);document.fonts?.ready.then(clampCheck);
 function card(i){const p=o=>esc(pick(o,lang));
-  return `<article class="card rv" tabindex="0" data-id="${esc(i.id)}">${shots(i,p(i.title))}<h3>${p(i.title)}</h3><div class="desc clamp">${p(i.desc)}</div><button type="button" class="readmore" aria-expanded="false" hidden>${MORE[lang][0]}</button>${priceHTML(i.price,lang)}${url(i.link)?`<a class="btn" href="${url(i.link)}" target="_blank" rel="noopener">${UI[lang][0]}${ico("link")}</a>`:""}</article>`}
+  return `<article class="card rv" tabindex="0" data-id="${esc(i.id)}">${shots(i,p(i.title))}<h3>${p(i.title)}</h3><div class="desc clamp">${p(i.desc)}</div><button type="button" class="readmore" aria-expanded="false" hidden>${MORE[lang][0]}</button><div class="foot">${priceHTML(i.price,lang)}${url(i.link)?`<a class="btn" href="${url(i.link)}" target="_blank" rel="noopener">${UI[lang][0]}${ico("link")}</a>`:""}</div></article>`}
 function content(){needRates(items);
   const p=o=>esc(pick(o,lang)),secs=visible(),q=$("q").value.trim();
   const found=q?search(q,secs.flatMap(s=>of(s).map(i=>[i,s]))):null,call=q&&asksContact(q);
