@@ -266,9 +266,13 @@ const num=v=>{let s=String(v??"").replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).re
   if(/^\d{1,3}([.,]\d{3})+$/.test(s))s=s.replace(/[.,]/g,"");else s=s.replace(",",".");return s===""?NaN:Number(s)};
 const TAGS={free:["مجاني","Free","免费","मुफ़्त","Gratis"],offer:["عرض خاص","Special offer","特惠","विशेष ऑफ़र","Oferta"],chance:["فرصة","Opportunity","机会","अवसर","Oportunidad"],limited:["لفترة محدودة","Limited time","限时","सीमित समय","Tiempo limitado"],new:["جديد","New","新品","नया","Nuevo"],paid:["مدفوع","Paid","付费","सशुल्क","De pago"]};
 const LI={ar:0,en:1,zh:2,hi:3,es:4},FOR=["لمدة","for","期限","अवधि","durante"],THEN=["وبعدها","then","之后","इसके बाद","después"],LOC={ar:"ar-EG-u-nu-latn",en:"en-US",zh:"zh-CN",hi:"hi-IN",es:"es-ES"};
-function priceHTML(p,l){const raw=p?.x||{},base=raw.c,to=typeof visitor==="string"?visitor:base,rate=base&&to&&to!==base?rates[base]?.[to]:0;
+function priceHTML(p,l){let raw=p?.x||{};
+  // after the end date: drop the offer and go back to the normal price
+  const over=!!raw.end&&new Date().toLocaleDateString("en-CA")>raw.end;
+  if(over)raw={c:raw.c,n:raw.tag==="free"?raw.n:raw.old||raw.n};
+  const base=raw.c,to=typeof visitor==="string"?visitor:base,rate=base&&to&&to!==base?rates[base]?.[to]:0;
   const conv=v=>{const n=num(v);return isNaN(n)?"":rate?Math.round(n*rate*100)/100:n};
-  const x={...raw,n:conv(raw.n),old:conv(raw.old),c:rate?to:base},t=pick(p,l),k=LI[l]??0,L=LOC[l]||"en-US";
+  const x={...raw,n:conv(raw.n),old:conv(raw.old),c:rate?to:base},t=over?"":pick(p,l),k=LI[l]??0,L=LOC[l]||"en-US";
   const money=v=>x.c?new Intl.NumberFormat(L,{style:"currency",currency:x.c,minimumFractionDigits:0,maximumFractionDigits:2}).format(v):new Intl.NumberFormat(L).format(v);
   const has=v=>v!==""&&v!=null&&isFinite(v),free=x.tag==="free";
   let main=free?TAGS.free[k]:has(x.n)?(rate?"≈ ":"")+money(+x.n):"",sub="";
