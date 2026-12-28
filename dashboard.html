@@ -215,9 +215,30 @@ const meta=()=>Object.fromEntries(XF.map(k=>[k,$("x_"+k).value]));
 const preview=()=>{const h=priceHTML({x:meta()},lang);$("x_view").innerHTML=h;$("x_view").hidden=!h};
 const fillX=o=>{const x=o.price?.x||{};for(const k of XF)$("x_"+k).value=x[k]??(k==="c"?"EGP":k==="u"?"day":"");preview()};
 XF.forEach(k=>$("x_"+k).addEventListener("input",preview));
+// ready-made occasions, already translated; typing by hand still works
+const OCC=`عرض الافتتاح|Opening offer|开业优惠|उद्घाटन ऑफ़र|Oferta de inauguración
+عرض رمضان|Ramadan offer|斋月优惠|रमज़ान ऑफ़र|Oferta de Ramadán
+عرض عيد الفطر|Eid al-Fitr offer|开斋节优惠|ईद-उल-फ़ित्र ऑफ़र|Oferta de Eid al-Fitr
+عرض عيد الأضحى|Eid al-Adha offer|宰牲节优惠|ईद-उल-अज़हा ऑफ़र|Oferta de Eid al-Adha
+عرض المولد النبوي|Mawlid offer|圣纪节优惠|मिलाद ऑफ़र|Oferta de Mawlid
+عرض رأس السنة|New Year offer|新年优惠|नए साल का ऑफ़र|Oferta de Año Nuevo
+عرض الكريسماس|Christmas offer|圣诞优惠|क्रिसमस ऑफ़र|Oferta de Navidad
+عرض عيد الأم|Mother's Day offer|母亲节优惠|मदर्स डे ऑफ़र|Oferta del Día de la Madre
+عرض الصيف|Summer offer|夏季优惠|गर्मियों का ऑफ़र|Oferta de verano
+عرض الشتاء|Winter offer|冬季优惠|सर्दियों का ऑफ़र|Oferta de invierno
+عرض العودة للمدارس|Back-to-school offer|开学优惠|बैक-टू-स्कूल ऑफ़र|Oferta de vuelta al cole
+عرض الجمعة البيضاء|White Friday offer|白色星期五优惠|व्हाइट फ्राइडे ऑफ़र|Oferta White Friday
+عرض نهاية الموسم|End-of-season offer|季末优惠|सीज़न के अंत का ऑफ़र|Oferta de fin de temporada
+تصفية|Clearance sale|清仓特卖|क्लीयरेंस सेल|Liquidación
+عرض اليوم الواحد|One-day offer|单日特惠|एक दिन का ऑफ़र|Oferta de un día
+عرض لأول العملاء|Early customer offer|首批客户优惠|पहले ग्राहकों का ऑफ़र|Oferta para los primeros clientes
+عرض الذكرى السنوية|Anniversary offer|周年庆优惠|वर्षगांठ ऑफ़र|Oferta de aniversario`.split("\n").map(r=>r.split("|"));
+$("i_price").parentElement.insertAdjacentHTML("beforebegin",`<label>عروض المناسبات<select id="x_occ"><option value="">اختار عرض، أو اكتب بإيدك تحت</option>${OCC.map((r,n)=>`<option value="${n}">${r[0]}</option>`).join("")}</select></label>`);
+$("x_occ").onchange=()=>{const r=OCC[$("x_occ").value];draft.price={x:draft.price?.x,...(r?Object.fromEntries(Object.entries(LI).map(([l,k])=>[l,r[k]])):{})};$("i_price").value=r?r[LI[lang]]:""};
+$("i_price").addEventListener("input",()=>{draft.price={x:draft.price?.x};$("x_occ").value=""});
 // t: 1 or 2 means one value per language
 const read=(map,pre,o)=>{for(const [k,,t] of map){const v=$(pre+k).value.trim();if(t)o[k]={...o[k],[lang]:v};else o[k]=v}if(map===I)o.price={...o.price,x:meta()};return o};
-const show=(map,pre,o)=>{for(const [k,,t] of map){$(pre+k).value=(t?o[k]?.[lang]:o[k])||"";if(t)$(pre+k).placeholder=pick(o[k],lang)}if(map===I)fillX(o)};
+const show=(map,pre,o)=>{for(const [k,,t] of map){$(pre+k).value=(t?o[k]?.[lang]:o[k])||"";if(t)$(pre+k).placeholder=pick(o[k],lang)}if(map===I){fillX(o);const n=OCC.findIndex(r=>r[0]===o.price?.ar);$("x_occ").value=n<0?"":n}};
 let profile={};
 const put=async next=>{try{await F.setDoc(content,next);C=next;done("اتحفظ");sections();return true}catch{say("متحفظش: راجع القواعد");return false}};
 const confirmBtn=(b,fn)=>{let sure=false;b.onclick=()=>{if(!sure){sure=true;b.textContent="دوس تاني للتأكيد";return}fn()}};
