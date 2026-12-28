@@ -141,6 +141,8 @@ img.complete&&img.naturalWidth?run():img.addEventListener("load",run,{once:true}
 new MutationObserver(()=>document.querySelectorAll(".orbit img:not([data-cut])").forEach(clear)).observe(document.documentElement,{childList:true,subtree:true})}
 </script>
 <script>document.addEventListener("click",e=>{if(e.target.closest?.(".reach"))document.querySelector("section.contact")?.scrollIntoView({behavior:"smooth",block:"center"})})</script>
+<style>.pr{margin:0 0 16px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}.pr .amt{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}.pr b{font-size:1.7rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}.pr b.gratis{color:#0d9468}.pr s{opacity:.6}.pr em{font-style:normal;font-size:.85rem;font-weight:700;color:#d6336c}.pr small{opacity:.75;font-size:.9rem}.tag{font-size:.8rem;font-weight:700;padding:3px 12px;border-radius:99px;background:#4f46e5;color:#fff}.tag.offer{background:#c2255c}.tag.chance{background:#a85b00}.tag.limited{background:#b02a2a}.tag.new{background:#0b7a57}.tag.paid{background:#555}
+.card:not(.full) .desc.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.card .desc.clamp{margin-bottom:6px}.readmore{display:block;background:none;border:0;box-shadow:none;padding:6px 0;min-height:36px;margin:0 0 12px;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}.readmore[hidden]{display:none}</style>
 </head>
 <body><div id="bar"></div><main><header><nav><b id="brand"></b><div class="tools"><button id="sbtn" aria-label="Search"></button><button id="theme" aria-label="Theme"></button><details id="lang"><summary aria-label="Language"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span id="cur"></span></summary><div id="langs"></div></details></div></nav><label class="find"><span id="fi"></span><input id="q" type="search" autocomplete="off"></label><div id="menu"></div></header><div id="app"></div></main><div id="page" role="dialog" aria-modal="true" hidden></div>
 <script type="module">
@@ -151,7 +153,7 @@ const V="https://www.gstatic.com/firebasejs/10.12.0/firebase-";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const LANGS={ar:"العربية",en:"English",zh:"中文",hi:"हिन्दी",es:"Español"};
-const pick=(o,l)=>o?.[l]||o?.en||o?.ar||Object.values(o||{}).find(Boolean)||"";
+const pick=(o,l)=>o?.[l]||o?.en||o?.ar||Object.values(o||{}).find(v=>typeof v==="string"&&v)||"";
 
 const UI={ar:["افتح اللينك","تواصل معنا"],en:["Open link","Contact"],zh:["打开链接","联系我们"],hi:["लिंक खोलें","संपर्क करें"],es:["Abrir enlace","Contacto"]};
 let C={sections:[]}, items=[];
@@ -199,7 +201,7 @@ async function widen(q){if(alt[q])return;alt[q]=[];
 // list: [item, section] pairs; returns the best matches first
 function search(text,list){const F=[...forms(text),...(alt[text]||[]).map(t=>[split(t),.9]).filter(f=>f[0].length)],phrase=norm(text);
   const res=list.map(([i,s])=>{const all=o=>words(Object.values(o||{}).join(" ")),link=words(String(i.link||"").replace(/^https?:\/\/(www\.)?/,""));
-    const f=[[all(i.title),5],[all(s.title),3],[all(i.desc),1.5],[all(i.price),1],[link,2]];
+    const f=[[all(i.title),5],[all(s.title),3],[all(i.desc),1.5],[all({...i.price,x:""}),1],[link,2]];
     let full=0,part=0;for(const [q,m] of F){const r=score(q,f);if(r.all)full=Math.max(full,r.total/q.length*m);else if(m===1&&r.hit*2>=q.length)part=Math.max(part,r.total/q.length)}
     if(full&&phrase.length>2&&norm(Object.values({...i.title}).concat(Object.values({...i.desc})).join(" ")).includes(phrase))full+=3;
     return{i,s,full,part}});
@@ -226,7 +228,7 @@ addEventListener("hashchange",route);addEventListener("popstate",route);
 let swiped=false;
 addEventListener("pointerdown",()=>swiped=false,true);
 addEventListener("pointermove",()=>{if(drag&&Math.abs(drag.dx)>8)swiped=true});
-const openCard=e=>{const c=e.target.closest?.(".card[data-id]");if(!c)return;if(e.target.closest(".desc")&&String(getSelection()))return;if(e.target.closest("a")){count("l_"+c.dataset.id);return}
+const openCard=e=>{const c=e.target.closest?.(".card[data-id]");if(!c)return;const m=e.target.closest(".readmore");if(m){const open=!m.previousElementSibling.classList.toggle("clamp");m.textContent=MORE[lang][+open];m.setAttribute("aria-expanded",open);return}if(e.target.closest(".desc")&&String(getSelection()))return;if(e.target.closest("a")){count("l_"+c.dataset.id);return}
   if(!swiped&&$("page").hidden){pushed=true;location.hash="item-"+c.dataset.id}};
 addEventListener("click",openCard);addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches(".card"))openCard(e);if(e.key==="Escape"&&!$("page").hidden)$("back").click()});
 addEventListener("scroll",()=>{const h=document.querySelector("header");if(scrollY>220)h.classList.add("mini");else if(scrollY<40)h.classList.remove("mini")},{passive:true});
@@ -239,7 +241,7 @@ function shots(i,alt){const l=[...String(i.img||"").split(" "),...(more[i.id]||[
 let act=null,since=0,at=0,hov=null,moved=0;
 const back=(c,m)=>c.querySelector(".bg").style.backgroundImage=`url("${m.src}")`;
 // frame follows the first photo's shape (between 4:5 and 2:1), so nothing is cropped
-function fit(){document.querySelectorAll(".shots").forEach(w=>{const m=w.querySelector("img"),set=()=>{w.style.aspectRatio=Math.min(2,Math.max(.8,m.naturalWidth/m.naturalHeight||4/3));back(w,m)};m.complete?set():m.onload=set})}
+function fit(){clampCheck();document.querySelectorAll(".shots").forEach(w=>{const m=w.querySelector("img"),set=()=>{w.style.aspectRatio=Math.min(2,Math.max(.8,m.naturalWidth/m.naturalHeight||4/3));back(w,m)};m.complete?set():m.onload=set})}
 const flip=(c,n)=>{c.dataset.n=n;c.querySelectorAll(".shots img").forEach((m,k)=>{if(m.dataset.src){m.src=m.dataset.src;delete m.dataset.src}m.classList.toggle("on",k===n);if(k===n)back(c,m)});c.querySelectorAll(".dots i").forEach((d,k)=>d.classList.toggle("on",k===n))};
 function centred(){let best=null,min=innerHeight*.3;for(const s of document.querySelectorAll(".shots")){const r=s.getBoundingClientRect(),d=Math.abs((r.top+r.bottom)/2-innerHeight/2);if(d<min){min=d;best=s.closest(".card")}}return best}
 setInterval(()=>{const now=Date.now(),c=document.hidden||now-moved<300?null:matchMedia("(hover:hover)").matches?hov:centred();
@@ -258,8 +260,24 @@ function drop(e){if(!drag)return;const{w,c,l,i,j,dx}=drag;drag=null;w.classList.
 addEventListener("pointerup",drop);addEventListener("pointercancel",drop);
 addEventListener("pointerover",e=>hov=e.target.closest?.(".card")||null);
 addEventListener("scroll",()=>{if(!matchMedia("(hover:hover)").matches)moved=Date.now()},{passive:true});
+
+const TAGS={free:["مجاني","Free","免费","मुफ़्त","Gratis"],offer:["عرض خاص","Special offer","特惠","विशेष ऑफ़र","Oferta"],chance:["فرصة","Opportunity","机会","अवसर","Oportunidad"],limited:["لفترة محدودة","Limited time","限时","सीमित समय","Tiempo limitado"],new:["جديد","New","新品","नया","Nuevo"],paid:["مدفوع","Paid","付费","सशुल्क","De pago"]};
+const LI={ar:0,en:1,zh:2,hi:3,es:4},FOR=["لمدة","for","期限","अवधि","durante"],THEN=["وبعدها","then","之后","इसके बाद","después"],LOC={ar:"ar-EG-u-nu-latn",en:"en-US",zh:"zh-CN",hi:"hi-IN",es:"es-ES"};
+function priceHTML(p,l){const x=p?.x||{},t=pick(p,l),k=LI[l]??0,L=LOC[l]||"en-US";
+  const money=v=>x.c?new Intl.NumberFormat(L,{style:"currency",currency:x.c,minimumFractionDigits:0,maximumFractionDigits:2}).format(v):new Intl.NumberFormat(L).format(v);
+  const has=v=>v!==""&&v!=null&&isFinite(v),free=x.tag==="free";
+  let main=free?TAGS.free[k]:has(x.n)?money(+x.n):"",sub="";
+  if(x.d>0)sub=FOR[k]+" "+new Intl.NumberFormat(L,{style:"unit",unit:x.u||"day",unitDisplay:"long"}).format(+x.d);
+  if(free&&has(x.n)&&+x.n>0)sub+=(sub?"، ":"")+THEN[k]+" "+money(+x.n);
+  const old=!free&&has(x.old)&&+x.old>+x.n&&has(x.n)?`<s>${money(+x.old)}</s><em dir="ltr">-${Math.round((1-x.n/x.old)*100)}%</em>`:"";
+  const tag=TAGS[x.tag]&&!free?`<span class="tag ${x.tag}">${TAGS[x.tag][k]}</span>`:"";
+  if(!tag&&!main&&!sub&&!t)return "";
+  return `<div class="pr">${tag}${main?`<div class="amt"><b class="${free?"gratis":""}">${main}</b>${old}</div>`:""}${sub?`<small>${sub}</small>`:""}${t?`<small>${esc(t)}</small>`:""}</div>`}
+const MORE={ar:["عرض المزيد","عرض أقل"],en:["Show more","Show less"],zh:["展开","收起"],hi:["और देखें","कम देखें"],es:["Ver más","Ver menos"]};
+function clampCheck(){document.querySelectorAll(".card:not(.full) .readmore").forEach(b=>{const d=b.previousElementSibling;if(d.classList.contains("clamp"))b.hidden=d.scrollHeight<=d.clientHeight+2})}
+addEventListener("resize",clampCheck);document.fonts?.ready.then(clampCheck);
 function card(i){const p=o=>esc(pick(o,lang));
-  return `<article class="card rv" tabindex="0" data-id="${esc(i.id)}">${shots(i,p(i.title))}<h3>${p(i.title)}</h3><div class="desc">${p(i.desc)}</div>${pick(i.price,lang)?`<p><b>${p(i.price)}</b></p>`:""}${url(i.link)?`<a class="btn" href="${url(i.link)}" target="_blank" rel="noopener">${UI[lang][0]}${ico("link")}</a>`:""}</article>`}
+  return `<article class="card rv" tabindex="0" data-id="${esc(i.id)}">${shots(i,p(i.title))}<h3>${p(i.title)}</h3><div class="desc clamp">${p(i.desc)}</div><button type="button" class="readmore" aria-expanded="false" hidden>${MORE[lang][0]}</button>${priceHTML(i.price,lang)}${url(i.link)?`<a class="btn" href="${url(i.link)}" target="_blank" rel="noopener">${UI[lang][0]}${ico("link")}</a>`:""}</article>`}
 function content(){
   const p=o=>esc(pick(o,lang)),secs=visible(),q=$("q").value.trim();
   const found=q?search(q,secs.flatMap(s=>of(s).map(i=>[i,s]))):null,call=q&&asksContact(q);

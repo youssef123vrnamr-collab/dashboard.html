@@ -64,6 +64,8 @@ document.head.append(l)}
 for(const n of ["contextmenu","selectstart","dragstart"])document.addEventListener(n,e=>{if(!ok(e.target))e.preventDefault()});
 document.addEventListener("pointerdown",e=>{if(!ok(e.target))getSelection().removeAllRanges()},true)}
 </script>
+<style>.pr{margin:0 0 16px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}.pr .amt{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}.pr b{font-size:1.7rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}.pr b.gratis{color:#0d9468}.pr s{opacity:.6}.pr em{font-style:normal;font-size:.85rem;font-weight:700;color:#d6336c}.pr small{opacity:.75;font-size:.9rem}.tag{font-size:.8rem;font-weight:700;padding:3px 12px;border-radius:99px;background:#4f46e5;color:#fff}.tag.offer{background:#c2255c}.tag.chance{background:#a85b00}.tag.limited{background:#b02a2a}.tag.new{background:#0b7a57}.tag.paid{background:#555}
+.card:not(.full) .desc.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.card .desc.clamp{margin-bottom:6px}.readmore{display:block;background:none;border:0;box-shadow:none;padding:6px 0;min-height:36px;margin:0 0 12px;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}.readmore[hidden]{display:none}</style>
 </head>
 <body><main><h1>لوحة التحكم</h1><a href="https://lansa-store.vercel.app/" target="_blank" rel="noopener">افتح موقع العملاء</a><p id="msg" role="status"></p>
 
@@ -116,7 +118,7 @@ const V="https://www.gstatic.com/firebasejs/10.12.0/firebase-";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const LANGS={ar:"العربية",en:"English",zh:"中文",hi:"हिन्दी",es:"Español"};
-const pick=(o,l)=>o?.[l]||o?.en||o?.ar||Object.values(o||{}).find(Boolean)||"";
+const pick=(o,l)=>o?.[l]||o?.en||o?.ar||Object.values(o||{}).find(v=>typeof v==="string"&&v)||"";
 
 const IC={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',link:'<path d="M14 4h6v6m0-6-9 9M20 14v6H4V4h6"/>',mail:'<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>',chat:'<path d="M21 12a9 9 0 0 1-13 8l-5 1 1-5a9 9 0 1 1 17-4z"/>',in:'<path d="M5 10v9m0-14v.1M11 19v-9m0 4c0-5 8-5 8 0v5"/>',save:'<path d="M5 12l5 5L20 7"/>',up:'<path d="m6 15 6-6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',trash:'<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13"/>',edit:'<path d="M4 20h4L20 8l-4-4L4 16z"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',off:'<path d="M3 3l18 18M10 5c7-1 12 7 12 7l-3 4M6 7c-3 2-4 5-4 5s4 7 10 7l4-1"/>',plus:'<path d="M12 5v14M5 12h14"/>',out:'<path d="M9 4H4v16h5m6-4 4-4-4-4m4 4H9"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-8 15-8 16 0"/>',grid:'<path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6v.1M4 12v.1M4 18v.1"/>',warn:'<path d="M12 3 2 21h20zm0 6v5m0 3v.1"/>'};
 const ico=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
@@ -186,12 +188,31 @@ const content=F.doc(db,"site","content"), adminRef=F.doc(db,"site","admin"), col
 let C={sections:[]}, items=[], edit=null, draft={}, lang="ar";
 for(const k in LANGS)$("lang").add(new Option(LANGS[k],k));
 const P=[["name","الاسم",1],["headline","العنوان الرئيسي",1],["about","نبذة",2],["email","الإيميل"],["whatsapp","واتساب بكود الدولة"],["linkedin","لينك LinkedIn"]];
-const I=[["title","اسم العنصر",1],["desc","الوصف",2],["price","السعر (اختياري)",1],["link","اللينك (https)"]];
+const I=[["title","اسم العنصر",1],["desc","الوصف",2],["price","ملاحظة على السعر (اختياري)",1],["link","اللينك (https)"]];
 const build=(box,map,pre)=>$(box).innerHTML=map.map(([k,l,t])=>`<label>${l}${t===2?`<textarea id="${pre+k}"></textarea>`:`<input id="${pre+k}">`}</label>`).join("");
 build("profile",P,"p_"); build("item",I,"i_");
+
+const TAGS={free:["مجاني","Free","免费","मुफ़्त","Gratis"],offer:["عرض خاص","Special offer","特惠","विशेष ऑफ़र","Oferta"],chance:["فرصة","Opportunity","机会","अवसर","Oportunidad"],limited:["لفترة محدودة","Limited time","限时","सीमित समय","Tiempo limitado"],new:["جديد","New","新品","नया","Nuevo"],paid:["مدفوع","Paid","付费","सशुल्क","De pago"]};
+const LI={ar:0,en:1,zh:2,hi:3,es:4},FOR=["لمدة","for","期限","अवधि","durante"],THEN=["وبعدها","then","之后","इसके बाद","después"],LOC={ar:"ar-EG-u-nu-latn",en:"en-US",zh:"zh-CN",hi:"hi-IN",es:"es-ES"};
+function priceHTML(p,l){const x=p?.x||{},t=pick(p,l),k=LI[l]??0,L=LOC[l]||"en-US";
+  const money=v=>x.c?new Intl.NumberFormat(L,{style:"currency",currency:x.c,minimumFractionDigits:0,maximumFractionDigits:2}).format(v):new Intl.NumberFormat(L).format(v);
+  const has=v=>v!==""&&v!=null&&isFinite(v),free=x.tag==="free";
+  let main=free?TAGS.free[k]:has(x.n)?money(+x.n):"",sub="";
+  if(x.d>0)sub=FOR[k]+" "+new Intl.NumberFormat(L,{style:"unit",unit:x.u||"day",unitDisplay:"long"}).format(+x.d);
+  if(free&&has(x.n)&&+x.n>0)sub+=(sub?"، ":"")+THEN[k]+" "+money(+x.n);
+  const old=!free&&has(x.old)&&+x.old>+x.n&&has(x.n)?`<s>${money(+x.old)}</s><em dir="ltr">-${Math.round((1-x.n/x.old)*100)}%</em>`:"";
+  const tag=TAGS[x.tag]&&!free?`<span class="tag ${x.tag}">${TAGS[x.tag][k]}</span>`:"";
+  if(!tag&&!main&&!sub&&!t)return "";
+  return `<div class="pr">${tag}${main?`<div class="amt"><b class="${free?"gratis":""}">${main}</b>${old}</div>`:""}${sub?`<small>${sub}</small>`:""}${t?`<small>${esc(t)}</small>`:""}</div>`}
+const XF=["tag","n","c","old","d","u"];
+$("i_price").parentElement.insertAdjacentHTML("beforebegin",`<label>الحالة<select id="x_tag"><option value="">بدون</option>${Object.entries(TAGS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("")}</select></label><label>السعر<input id="x_n" type="number" min="0" step="any" inputmode="decimal"></label><label>العملة<select id="x_c"><option value="EGP">جنيه مصري</option><option value="USD">دولار</option><option value="EUR">يورو</option><option value="SAR">ريال سعودي</option><option value="AED">درهم إماراتي</option><option value="">رقم بدون عملة</option></select></label><label>السعر قبل الخصم<input id="x_old" type="number" min="0" step="any" inputmode="decimal"></label><label>المدة (مثلاً مدة المجاني أو العرض)<input id="x_d" type="number" min="0" step="1" inputmode="numeric"></label><label>وحدة المدة<select id="x_u"><option value="day">يوم</option><option value="week">أسبوع</option><option value="month">شهر</option><option value="year">سنة</option></select></label><div id="x_view" class="card" hidden></div>`);
+const meta=()=>Object.fromEntries(XF.map(k=>[k,$("x_"+k).value]));
+const preview=()=>{const h=priceHTML({x:meta()},lang);$("x_view").innerHTML=h;$("x_view").hidden=!h};
+const fillX=o=>{const x=o.price?.x||{};for(const k of XF)$("x_"+k).value=x[k]??(k==="c"?"EGP":k==="u"?"day":"");preview()};
+XF.forEach(k=>$("x_"+k).addEventListener("input",preview));
 // t: 1 or 2 means one value per language
-const read=(map,pre,o)=>{for(const [k,,t] of map){const v=$(pre+k).value.trim();if(t)o[k]={...o[k],[lang]:v};else o[k]=v}return o};
-const show=(map,pre,o)=>{for(const [k,,t] of map){$(pre+k).value=(t?o[k]?.[lang]:o[k])||"";if(t)$(pre+k).placeholder=pick(o[k],lang)}};
+const read=(map,pre,o)=>{for(const [k,,t] of map){const v=$(pre+k).value.trim();if(t)o[k]={...o[k],[lang]:v};else o[k]=v}if(map===I)o.price={...o.price,x:meta()};return o};
+const show=(map,pre,o)=>{for(const [k,,t] of map){$(pre+k).value=(t?o[k]?.[lang]:o[k])||"";if(t)$(pre+k).placeholder=pick(o[k],lang)}if(map===I)fillX(o)};
 let profile={};
 const put=async next=>{try{await F.setDoc(content,next);C=next;done("اتحفظ");sections();return true}catch{say("متحفظش: راجع القواعد");return false}};
 const confirmBtn=(b,fn)=>{let sure=false;b.onclick=()=>{if(!sure){sure=true;b.textContent="دوس تاني للتأكيد";return}fn()}};
@@ -268,7 +289,7 @@ chips();$("lang").addEventListener("change",chips);
 async function numbers(){const box=$("numbers");box.textContent="بيتحمّل…";
   try{const all=(await F.getDocs(F.collection(db,"stats"))).docs.map(d=>[d.id,d.data().n]).sort((a,b)=>b[1]-a[1]);
     const name=id=>{const d=items.find(x=>x.id===id);return d?pick(d.data().title,lang):null};
-    const block=(t,p)=>`<h3>${t}</h3>`+(all.filter(([k])=>k.startsWith(p)).map(([k,n])=>[p==="q_"?k.slice(2):name(k.slice(2)),n,k]).filter(r=>r[0]).slice(0,p==="q_"?100:10).map(([l,n,k])=>`<div class="row" data-k="${esc(k)}"><h3>${esc(l)}</h3><b>${n}</b></div>`).join("")||"<p>لسه مفيش بيانات</p>");
+    const block=(t,p)=>`<h3>${t}</h3>`+(all.filter(([k])=>k.startsWith(p)).map(([k,n])=>[p==="q_"?k.slice(2):name(k.slice(2)),n,k]).filter(r=>r[0]).slice(0,p==="q_"?100:10).map(([l,n,k])=>`<div class="row" data-k="${esc(k)}"><h3>${esc(l)}</h3><b>${Number(n).toLocaleString("en-US")}</b></div>`).join("")||"<p>لسه مفيش بيانات</p>");
     box.innerHTML=block("أكتر عناصر اتفتحت","v_")+block("أكتر لينكات اتداست","l_")+block("الناس بتبحث عن إيه","q_");
     const del=ids=>async()=>{try{await Promise.all(ids.map(k=>F.deleteDoc(F.doc(db,"stats",k))));say("اتمسح");numbers()}catch{say("متمسحش")}};
     const btn=(text,ids)=>{const b=document.createElement("button");b.type="button";b.className="del";b.textContent=text;confirmBtn(b,del(ids));return b};
