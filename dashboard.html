@@ -214,9 +214,14 @@ function priceHTML(p,l){let raw=p?.x||{};
   if(!tag&&!main&&!sub&&!t)return "";
   return `<div class="pr"${rate?' data-approx="1"':""}>${tag}${main?`<div class="amt"><b class="${free?"gratis":""}">${main}</b>${old}</div>`:""}${sub?`<small>${sub}</small>`:""}${t?`<small>${esc(t)}</small>`:""}</div>`}
 const XF=["tag","n","c","old","d","u","end"];
-$("i_price").parentElement.insertAdjacentHTML("beforebegin",`<label>الحالة<select id="x_tag"><option value="">بدون</option>${Object.entries(TAGS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("")}</select></label><label>السعر<input id="x_n" inputmode="decimal"></label><label>العملة<select id="x_c"><option value="EGP">جنيه مصري</option><option value="USD">دولار</option><option value="EUR">يورو</option><option value="SAR">ريال سعودي</option><option value="AED">درهم إماراتي</option><option value="">رقم بدون عملة</option></select></label><label>السعر قبل الخصم<input id="x_old" inputmode="decimal"></label><label>المدة (مثلاً مدة المجاني أو العرض)<input id="x_d" type="number" min="0" step="1" inputmode="numeric"></label><label>وحدة المدة<select id="x_u"><option value="day">يوم</option><option value="week">أسبوع</option><option value="month">شهر</option><option value="year">سنة</option></select></label><label>العرض ينتهي بعد يوم (اختياري)<input id="x_end" type="date"></label><div id="x_view" class="card" hidden></div>`);
-const meta=()=>Object.fromEntries(XF.map(k=>[k,$("x_"+k).value]));
-const preview=()=>{const h=priceHTML({x:meta()},lang);$("x_view").innerHTML=h;$("x_view").hidden=!h};
+$("i_price").parentElement.insertAdjacentHTML("beforebegin",`<label>الحالة<select id="x_tag"><option value="">بدون</option>${Object.entries(TAGS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("")}</select></label><label>السعر<input id="x_n" inputmode="decimal"></label><label>العملة<select id="x_c"><option value="EGP">جنيه مصري</option><option value="USD">دولار</option><option value="EUR">يورو</option><option value="SAR">ريال سعودي</option><option value="AED">درهم إماراتي</option><option value="">رقم بدون عملة</option></select></label><label>السعر قبل الخصم<input id="x_old" inputmode="decimal"></label><label>المدة (مثلاً مدة المجاني أو العرض)<input id="x_d" type="number" min="0" step="1" inputmode="numeric"></label><label>وحدة المدة<select id="x_u"><option value="day">يوم</option><option value="week">أسبوع</option><option value="month">شهر</option><option value="year">سنة</option></select></label><input id="x_end" type="hidden"><small id="x_until"></small><div id="x_view" class="card" hidden></div>`);
+// the offer's last day is counted from the day the duration is set; a free period is per customer, so it never expires
+const meta=()=>{const m=Object.fromEntries(XF.map(k=>[k,$("x_"+k).value])),was=draft.price?.x||{},d=num(m.d);
+  if(m.tag==="free"||!(d>0))m.end="";
+  else if(was.end&&was.d===m.d&&was.u===m.u)m.end=was.end;
+  else{const t=new Date();if(m.u==="month")t.setMonth(t.getMonth()+d);else if(m.u==="year")t.setFullYear(t.getFullYear()+d);else t.setDate(t.getDate()+d*(m.u==="week"?7:1));m.end=t.toLocaleDateString("en-CA")}
+  return m};
+const preview=()=>{const m=meta(),h=priceHTML({x:m},lang);$("x_until").textContent=m.end?"العرض بينتهي لوحده بعد يوم "+m.end:"";$("x_view").innerHTML=h;$("x_view").hidden=!h};
 const fillX=o=>{const x=o.price?.x||{};for(const k of XF)$("x_"+k).value=x[k]??(k==="c"?"EGP":k==="u"?"day":"");preview()};
 XF.forEach(k=>$("x_"+k).addEventListener("input",preview));
 // ready-made occasions, already translated; typing by hand still works
@@ -237,12 +242,13 @@ const OCC=`عرض الافتتاح|Opening offer|开业优惠|उद्घाट
 عرض اليوم الواحد|One-day offer|单日特惠|एक दिन का ऑफ़र|Oferta de un día
 عرض لأول العملاء|Early customer offer|首批客户优惠|पहले ग्राहकों का ऑफ़र|Oferta para los primeros clientes
 عرض الذكرى السنوية|Anniversary offer|周年庆优惠|वर्षगांठ ऑफ़र|Oferta de aniversario`.split("\n").map(r=>r.split("|"));
-$("i_price").parentElement.insertAdjacentHTML("beforebegin",`<label>عروض المناسبات<select id="x_occ"><option value="">اختار عرض، أو اكتب بإيدك تحت</option>${OCC.map((r,n)=>`<option value="${n}">${r[0]}</option>`).join("")}</select></label>`);
-$("x_occ").onchange=()=>{const r=OCC[$("x_occ").value];draft.price={x:draft.price?.x,...(r?Object.fromEntries(Object.entries(LI).map(([l,k])=>[l,r[k]])):{})};$("i_price").value=r?r[LI[lang]]:""};
+$("i_price").parentElement.insertAdjacentHTML("beforebegin",`<label>عروض المناسبات<select id="x_occ"><option value="">من غير مناسبة (أو اكتب بإيدك)</option>${OCC.map((r,n)=>`<option value="${n}">${r[0]}</option>`).join("")}</select></label>`);
+const noteBox=()=>$("i_price").parentElement.hidden=$("x_occ").value!=="";
+$("x_occ").onchange=()=>{if(draft.price?.x)delete draft.price.x.end;const r=OCC[$("x_occ").value];draft.price={x:draft.price?.x,...(r?Object.fromEntries(Object.entries(LI).map(([l,k])=>[l,r[k]])):{})};$("i_price").value=r?r[LI[lang]]:"";noteBox();preview()};
 $("i_price").addEventListener("input",()=>{draft.price={x:draft.price?.x};$("x_occ").value=""});
 // t: 1 or 2 means one value per language
 const read=(map,pre,o)=>{for(const [k,,t] of map){const v=$(pre+k).value.trim();if(t)o[k]={...o[k],[lang]:v};else o[k]=v}if(map===I)o.price={...o.price,x:meta()};return o};
-const show=(map,pre,o)=>{for(const [k,,t] of map){$(pre+k).value=(t?o[k]?.[lang]:o[k])||"";if(t)$(pre+k).placeholder=pick(o[k],lang)}if(map===I){fillX(o);const n=OCC.findIndex(r=>r[0]===o.price?.ar);$("x_occ").value=n<0?"":n}};
+const show=(map,pre,o)=>{for(const [k,,t] of map){$(pre+k).value=(t?o[k]?.[lang]:o[k])||"";if(t)$(pre+k).placeholder=pick(o[k],lang)}if(map===I){fillX(o);const n=OCC.findIndex(r=>r[0]===o.price?.ar);$("x_occ").value=n<0?"":n;noteBox()}};
 let profile={};
 const put=async next=>{try{await F.setDoc(content,next);C=next;done("اتحفظ");sections();return true}catch{say("متحفظش: راجع القواعد");return false}};
 const confirmBtn=(b,fn)=>{let sure=false;b.onclick=()=>{if(!sure){sure=true;b.textContent="دوس تاني للتأكيد";return}fn()}};
