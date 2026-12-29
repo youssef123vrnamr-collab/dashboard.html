@@ -856,38 +856,47 @@ html body header.l4top #l4on[hidden]{display:none}
 html.has-ava body header.l4top::before,html.has-ava #l4view .pava{content:""!important;color:transparent!important;background:var(--ava) center/cover!important}
 html body header.l4top::before{border-radius:50%;cursor:pointer}
 #l4view .pava{cursor:pointer}
-#avd{width:min(92vw,360px);border:1px solid #ffffff1f;border-radius:24px;padding:20px;background:#15151c;color:#fff;text-align:center;font:inherit}
-#avd::backdrop{background:#000c}
-#avd h3{margin:0 0 16px}
-#avd canvas{width:240px;height:240px;border-radius:50%;background:#26262f;touch-action:none;cursor:grab;box-shadow:0 0 0 3px #4f46e5}
-#avd input[type=range]{width:100%;margin:16px 0;accent-color:#4f46e5}
-#avd button{width:100%;margin-top:8px;padding:11px;border-radius:12px;border:1px solid #ffffff26;background:none;color:#fff;font:inherit;cursor:pointer}
-#avd button.main{background:#4f46e5;border-color:#4f46e5;font-weight:700}
-#avd button:disabled{opacity:.4}
-#avd p{min-height:1.4em;margin:8px 0 0;font-size:.8rem;color:#fbbf24}
+#avd{box-sizing:border-box;width:min(92vw,360px);max-height:92dvh;overflow:auto;border:1px solid #ffffff17;border-radius:28px;padding:16px 18px 18px;background:#15151c;color:#f4f4f6;text-align:center;font:inherit}
+#avd::backdrop{background:#000c;backdrop-filter:blur(4px)}
+#avd header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+#avd h3{margin:0;font-size:1.05rem}
+#avd canvas{width:232px;height:232px;border-radius:50%;background:#26262f;touch-action:none;cursor:grab;box-shadow:0 0 0 3px #15151c,0 0 0 5px #6366f1}
+#avd .zoom{display:flex;align-items:center;gap:10px;margin:20px 6px 6px;color:#9ca3af}
+#avd input[type=range]{flex:1;min-width:0;height:4px;accent-color:#6366f1}
+#avd svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#avd button{display:flex;align-items:center;justify-content:center;gap:10px;font:inherit;color:inherit;cursor:pointer;border:0;background:#ffffff0d;border-radius:14px}
+#avd button[data-a=close]{width:34px;height:34px;padding:0;border-radius:50%}
+#avd .opts{margin:12px 0;border-radius:18px;overflow:hidden;background:#ffffff0a}
+#avd .opts button{width:100%;justify-content:flex-start;padding:14px 16px;background:none;border-radius:0;font-size:.92rem}
+#avd .opts button+button{border-top:1px solid #ffffff12}
+#avd .opts svg{color:#a5b4fc}
+#avd .main{width:100%;padding:13px;background:#4f46e5;color:#fff;font-weight:700}
+#avd .main:disabled{background:#ffffff0d;color:#6b7280;cursor:default}
+#avd p{margin:8px 0 0;font-size:.8rem;color:#fbbf24}
+#avd p:empty{display:none}
 </style>
-<dialog id="avd" dir="rtl"><h3>صورة الحساب</h3><canvas width="480" height="480"></canvas>
-<input type="range" min="1" max="4" step="0.01" value="1" aria-label="تكبير الصورة">
+<dialog id="avd" dir="rtl"><header><h3>صورة الحساب</h3><button type="button" data-a="close" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+<canvas width="480" height="480"></canvas>
+<div class="zoom" dir="ltr"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6"/></svg><input type="range" min="1" max="4" step="0.01" value="1" aria-label="تكبير الصورة"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6M11 8v6"/></svg></div>
 <input type="file" accept="image/*" hidden>
-<button type="button" data-a="pick">اختار صورة من جهازك</button>
-<button type="button" data-a="save" class="main" disabled>حفظ الصورة</button>
-<button type="button" data-a="reset">رجّع صورة جوجل / الحرف</button>
-<button type="button" data-a="close">إلغاء</button><p role="status"></p></dialog>
+<div class="opts"><button type="button" data-a="pick"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m4 18 5-5 4 4 3-3 5 4"/></svg>اختار صورة من جهازك</button>
+<button type="button" data-a="reset"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/></svg>رجّع الصورة الأصلية</button></div>
+<button type="button" data-a="save" class="main" disabled><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>حفظ الصورة</button><p role="status"></p></dialog>
 <script>(()=>{
 const d=document.getElementById("avd"),c=d.querySelector("canvas"),g=c.getContext("2d"),z=d.querySelector("[type=range]"),f=d.querySelector("[type=file]"),msg=d.querySelector("p"),save=d.querySelector("[data-a=save]"),root=document.documentElement;
 let user,K,img,x=0,y=0,last;
-const key=()=>"l4ava"+user.uid,ok=v=>/^(data:image\/jpeg;base64,[\w+\/=]+|https:\/\/lh\d\.googleusercontent\.com\/[\w\-\/=.]+)$/.test(v||""),pics={};
-const put=(el,v)=>{el.classList.toggle("pic",ok(v));ok(v)?el.style.setProperty("--p",`url("${v}")`):el.style.removeProperty("--p")};
+const hd=v=>(v||"").replace(/(googleusercontent\.com\/.*)=s\d+(-c)?$/,"$1=s512-c"),key=()=>"l4ava"+user.uid,ok=v=>/^(data:image\/jpeg;base64,[\w+\/=]+|https:\/\/lh\d\.googleusercontent\.com\/[\w\-\/=.]+)$/.test(v||""),pics={};
+const put=(el,v)=>{v=hd(v);el.classList.toggle("pic",ok(v));ok(v)?el.style.setProperty("--p",`url("${v}")`):el.style.removeProperty("--p")};
 const all=()=>document.querySelectorAll(".l4msg[data-u]").forEach(async el=>{const id=el.dataset.u;if(!id||!K)return;pics[id]??=K.F.getDoc(K.F.doc(K.db,"avatars",id)).then(s=>s.data()?.img||"").catch(()=>"");put(el,await pics[id])});
 new MutationObserver(all).observe(document.body,{childList:true,subtree:true});
-const show=u=>{if(user){pics[user.uid]=Promise.resolve(u||"");all()}root.classList.toggle("has-ava",!!u);u?root.style.setProperty("--ava",`url("${u}")`):root.style.removeProperty("--ava")};
+const show=u=>{u=hd(u);if(user){pics[user.uid]=Promise.resolve(u||"");all()}root.classList.toggle("has-ava",!!u);u?root.style.setProperty("--ava",`url("${u}")`):root.style.removeProperty("--ava")};
 const stored=()=>{try{return localStorage.getItem(key())}catch{return null}};
 window.l4ava=async(u,k)=>{user=u;K=k;if(d.open)d.close();if(!u)return show("");show(stored()||u.photoURL);
 try{const v=(await K.F.getDoc(K.F.doc(K.db,"avatars",u.uid))).data()?.img;if(user===u&&v?.startsWith("data:image/")){show(v);try{localStorage.setItem(key(),v)}catch{}}else if(user===u&&!v&&ok(stored()||u.photoURL))await K.F.setDoc(K.F.doc(K.db,"avatars",u.uid),{img:stored()||u.photoURL})}catch{}};
 function paint(){g.clearRect(0,0,480,480);if(!img)return;const k=480/Math.min(img.width,img.height)*z.value,w=img.width*k,h=img.height*k;
 x=Math.max((480-w)/2,Math.min((w-480)/2,x));y=Math.max((480-h)/2,Math.min((h-480)/2,y));g.drawImage(img,(480-w)/2+x,(480-h)/2+y,w,h)}
 function open(){img=null;x=y=0;z.value=1;save.disabled=true;msg.textContent="";paint();
-const src=stored()||user.photoURL;if(src){const i=new Image();i.crossOrigin="anonymous";i.onload=()=>{if(!img){img=i;paint()}};i.src=src}d.showModal()}
+const src=hd(stored()||user.photoURL);if(src){const i=new Image();i.crossOrigin="anonymous";i.onload=()=>{if(!img){img=i;paint()}};i.src=src}d.showModal()}
 f.onchange=()=>{const file=f.files[0];if(!file)return;const i=new Image(),u=URL.createObjectURL(file);
 i.onload=()=>{img=i;x=y=0;z.value=1;save.disabled=false;msg.textContent="اسحب الصورة وكبّرها لحد ما تظبط في الدايرة";paint();URL.revokeObjectURL(u)};
 i.onerror=()=>{msg.textContent="الملف ده مش صورة مدعومة"};i.src=u;f.value=""};
@@ -895,10 +904,10 @@ z.oninput=()=>{save.disabled=!img;paint()};
 c.onpointerdown=e=>{last=e;c.setPointerCapture(e.pointerId)};
 c.onpointermove=e=>{if(!last||!img)return;x+=(e.clientX-last.clientX)*2;y+=(e.clientY-last.clientY)*2;last=e;save.disabled=false;paint()};
 c.onpointerup=c.onpointercancel=()=>{last=null};
-d.onclick=async e=>{const a=e.target.dataset?.a;if(!a)return;
+d.onclick=async e=>{const a=e.target.closest("[data-a]")?.dataset.a;if(!a)return;
 if(a=="pick")return f.click();if(a=="close")return d.close();
 const ref=K.F.doc(K.db,"avatars",user.uid);
-try{if(a=="save"){const o=document.createElement("canvas");o.width=o.height=192;o.getContext("2d").drawImage(c,0,0,192,192);const v=o.toDataURL("image/jpeg",.85);try{localStorage.setItem(key(),v)}catch{}show(v);await K.F.setDoc(ref,{img:v})}
+try{if(a=="save"){const o=document.createElement("canvas");o.width=o.height=384;o.getContext("2d").drawImage(c,0,0,384,384);const v=o.toDataURL("image/jpeg",.85);try{localStorage.setItem(key(),v)}catch{}show(v);await K.F.setDoc(ref,{img:v})}
 else{try{localStorage.removeItem(key())}catch{}show(user.photoURL);await(ok(user.photoURL)?K.F.setDoc(ref,{img:user.photoURL}):K.F.deleteDoc(ref))}d.close()}
 catch{msg.textContent="اتغيرت على الجهاز ده بس، ومتحفظتش في حسابك"}};
 addEventListener("click",e=>{if(!user)return;const t=e.target;let hit=t.matches?.("#l4view .pava");
