@@ -369,4 +369,133 @@ if(firebaseConfig.apiKey){
     watch($("app"));route();if(next!==snap){render();try{localStorage.setItem("site1",next)}catch{try{localStorage.setItem("site1",JSON.stringify({C,items:items.filter(i=>!String(i.section).startsWith("_img:"))}))}catch{localStorage.removeItem("site1")}}}
   }catch(e){console.error(e);loading=false;if(!snap)render()}
 }
-</script></body></html>
+</script><style>
+body{padding-bottom:80px}
+#l4bar{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+#l4bar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:var(--mute);font:inherit;font-size:.75rem;padding:8px 0}
+#l4bar [aria-current]{color:var(--fg);font-weight:700}
+#l4bar svg,.l4add svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.l4add{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:var(--fg)}
+.l4add.in{background:#4338ca;color:#fff}
+#l4view{position:fixed;inset:0;z-index:2147482999;overflow:auto;background:var(--bg);color:var(--fg);padding:20px 20px 100px}
+#l4view[hidden]{display:none}
+.l4box{max-width:520px;margin:0 auto 12px;border:1px solid var(--line);border-radius:18px;padding:14px}
+.l4box input,.l4box select{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--fg);font:inherit}
+#l4view.chat{display:flex;flex-direction:column;padding:0;bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+.l4top{position:static!important;margin:0!important;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--soft);display:flex;flex-direction:column;border-radius:0!important}.l4top small{color:var(--mute)}
+#l4log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:12px;background:radial-gradient(var(--line) 1px,transparent 1px) 0 0/18px 18px}
+.l4msg{align-self:flex-start;max-width:80%;background:var(--soft);border:1px solid var(--line);border-radius:16px;border-start-start-radius:4px;padding:6px 12px;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.l4msg.me{align-self:flex-end;background:linear-gradient(135deg,#4338ca,#0f766e);border-color:transparent;color:#fff;border-start-start-radius:16px;border-start-end-radius:4px}
+.l4msg small{align-self:flex-end;font-size:.68rem;opacity:.65}.l4note{margin:auto;color:var(--mute)}
+#l4err{margin:0;padding:0 14px;color:#e5484d;font-size:.85rem}
+.l4send{padding:8px 10px;display:flex;flex-direction:column;gap:6px}.l4send>div{display:flex;gap:8px}
+.l4send input{flex:1;min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:99px;background:var(--soft);color:var(--fg);font:inherit;padding:8px 16px}
+.l4send button{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:linear-gradient(135deg,#4338ca,#0f9f94);color:#fff;display:grid;place-items:center}.l4send button:active{transform:scale(.9)}
+.l4send svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.l4top{display:grid!important;grid-template-columns:1fr;column-gap:10px;align-items:center;box-shadow:0 2px 12px #0002;z-index:1}
+.l4top::before{display:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#4338ca,#0f9f94);color:#fff;font-weight:700}
+.l4top b,.l4top small{line-height:1.4}
+.l4msg{box-shadow:0 1px 3px #0002;line-height:1.55}.l4msg.me{border-color:transparent}
+.l4send{background:var(--bg);border-top:1px solid var(--line)}
+.l4send>div{align-items:center;gap:4px;padding:5px;border:1px solid var(--line);border-radius:30px;background:var(--soft);transition:border-color .2s,box-shadow .2s}
+.l4send>div:focus-within{border-color:#4338ca;box-shadow:0 0 0 3px #4338ca33}
+.l4send>div input{border:0;background:none;margin:0;outline:none}
+.l4send>div button{width:40px;height:40px}
+.l4send>div svg{transform:scaleX(-1)}
+.l4box textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--fg);font:inherit;padding:10px}
+.l4auth{max-width:380px;margin:auto;display:flex;flex-direction:column;gap:14px;padding-top:12px}
+.l4auth h2,.l4auth p{margin:0;text-align:center}.l4sub{color:var(--mute);margin-top:-10px!important}
+.l4mark{width:64px;height:64px;margin:auto;border-radius:20px;display:grid;place-items:center;font-size:1.8rem;font-weight:700;color:#fff;background:linear-gradient(135deg,#4338ca,#0f9f94)}
+.l4rules{list-style:none;margin:-8px 0 0;padding:0 4px;font-size:.82rem;color:var(--mute)}
+.l4rules li{transition:color .25s,translate .25s}.l4rules li::before{content:"○ "}.l4rules li.ok{color:#0d9468;translate:-4px 0}.l4rules li.ok::before{content:"✓ "}
+.l4bad{color:#e5484d;font-size:.82rem}.l4f input.wrong{border-color:#e5484d;box-shadow:0 0 0 3px #e5484d33}
+.l4tabs{display:flex;padding:4px;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:16px}
+.l4auth button{font:inherit;cursor:pointer;min-height:48px;border-radius:14px;border:0;color:var(--fg);background:none}
+.l4tabs button{flex:1;min-height:40px!important;border-radius:12px!important;color:var(--mute)!important}
+.l4tabs [aria-pressed=true]{background:var(--bg)!important;color:var(--fg)!important;font-weight:700;box-shadow:0 1px 4px #0002}
+.l4f{display:flex;flex-direction:column;gap:4px;font-size:.88rem;font-weight:700}
+.l4f input{height:50px;box-sizing:border-box;width:100%;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--fg);font:inherit;font-weight:400;outline:none}
+.l4f input:focus{border-color:#4338ca;box-shadow:0 0 0 3px #4338ca33}
+.l4auth .l4link{align-self:flex-end;min-height:0;padding:0;color:var(--acc);font-size:.85rem}
+.l4auth .l4main{background:linear-gradient(135deg,#4338ca,#0f766e);color:#fff;font-weight:700}
+.l4auth .l4alt{border:1px solid var(--line);font-weight:700}
+.l4auth button:active{transform:scale(.98)}.l4auth [role=status]{color:#e5484d;font-size:.88rem}.l4auth [role=status]:empty{display:none}
+.l4or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:.85rem}.l4or::before,.l4or::after{content:"";flex:1;height:1px;background:var(--line)}
+</style>
+<div id="l4view" hidden></div><nav id="l4bar"></nav>
+<script>(()=>{
+const I={home:'<path d="M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10"/>',rev:'<path d="M21 12a8 8 0 0 1-12 7l-5 1 1-4a8 8 0 1 1 16-4Z"/>',cart:'<path d="M3 4h2l2 12h11l3-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/>',mine:'<path d="M3 6h6l2 2h10v11H3Z"/>'};
+const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+const $=i=>document.getElementById(i),e=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),val=i=>$(i).value.trim();
+const BAD=/https?:|www\.|\.(com|net|org|io|app|me|eg|xyz)|@|[0-9٠-٩](?:[ .-]?[0-9٠-٩]){7,}|للبيع|اعلان|إعلان|تابعني|واتساب|تليجرام/i;
+let cart=[],tab="home",next="home",msg="",signup=true,U=null,K,list=[],orders=[],pays=[{n:"إنستاباي"},{n:"فوري"}],stop=[],err="";
+try{cart=JSON.parse(localStorage.getItem("l4cart"))||[]}catch{}
+const save=()=>{try{localStorage.setItem("l4cart",JSON.stringify(cart))}catch{}};
+const box=h=>`<div class="l4box">${h}</div>`,inp=(id,l,t="text")=>`<input id="${id}" type="${t}" placeholder="${l}" aria-label="${l}">`,btn=(a,l,v="")=>`<button type="button" class="btn" data-l4="${a}" data-v="${v}">${l}</button>`;
+const CK={em:v=>[v.includes("@"),/@[^@\s]+\.[a-z]{2,}$/i.test(v),v!=""&&!/\s/.test(v)],ph:v=>[/^\+?\d{7,15}$/.test(v.replace(/[\s()-]/g,""))],pw:v=>[v.length>=8,/[a-z]/i.test(v),/\d/.test(v)]};
+const rl=(k,a)=>`<ul class="l4rules" id="r_${k}">${a.map(x=>`<li>${x}</li>`).join("")}</ul>`,pass=(k,id)=>CK[k]($(id).value.trim()).every(Boolean);
+addEventListener("input",ev=>{const el=ev.target;let c=null;
+if(el.id=="l4em"||el.id=="l4pw"){const bad=/[^\x00-\x7F]/.test(el.value);let h=el.parentElement.querySelector(".l4bad");if(bad){if(!h){h=document.createElement("span");h.className="l4bad";h.setAttribute("role","alert");el.after(h)}h.textContent=T("اكتب بالإنجليزي");el.classList.add("wrong")}else if(el.value){h?.remove();el.classList.remove("wrong")}}
+if(el.id=="l4em"||el.id=="l4pw")c=el.value.replace(/[^\x21-\x7E]/g,"");
+if(el.id=="l4ph")c=el.value.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[^\d+ ()-]/g,"");
+if(c!==null&&c!==el.value)el.value=c;
+const k={l4em:"em",l4ph:"ph",l4pw:"pw"}[ev.target.id],l=k&&$("r_"+k);if(l)CK[k](ev.target.value.trim()).forEach((ok,i)=>l.children[i].classList.toggle("ok",ok))});
+const TR={"الرئيسية": ["Home", "首页", "होम", "Inicio"], "الشات": ["Chat", "聊天", "चैट", "Chat"], "السلة": ["Cart", "购物车", "कार्ट", "Carrito"], "مشاريعي": ["My projects", "我的项目", "मेरे प्रोजेक्ट", "Mis proyectos"], "اعمل حسابك": ["Create your account", "创建账户", "अपना खाता बनाएँ", "Crea tu cuenta"], "أهلاً بيك تاني": ["Welcome back", "欢迎回来", "वापसी पर स्वागत है", "Bienvenido de nuevo"], "حساب واحد للسلة وملفاتك والشات": ["One account for cart, files and chat", "一个账户管理购物车、文件和聊天", "कार्ट, फ़ाइलों और चैट के लिए एक खाता", "Una cuenta para carrito, archivos y chat"], "حساب جديد": ["New account", "新账户", "नया खाता", "Cuenta nueva"], "تسجيل دخول": ["Sign in", "登录", "साइन इन", "Iniciar sesión"], "الاسم": ["Name", "姓名", "नाम", "Nombre"], "الإيميل": ["Email", "邮箱", "ईमेल", "Correo"], "كلمة السر": ["Password", "密码", "पासवर्ड", "Contraseña"], "رقم الموبايل": ["Phone number", "手机号", "फ़ोन नंबर", "Teléfono"], "فيه علامة @": ["Has an @ sign", "包含 @", "@ चिन्ह है", "Tiene @"], "بعدها دومين زي gmail.com": ["Then a domain like gmail.com", "后接域名，如 gmail.com", "फिर gmail.com जैसा डोमेन", "Luego un dominio como gmail.com"], "من غير مسافات": ["No spaces", "无空格", "कोई स्पेस नहीं", "Sin espacios"], "رقم من أي دولة، من 7 لـ15 رقم": ["Any country, 7 to 15 digits", "任何国家，7 至 15 位", "किसी भी देश का, 7–15 अंक", "Cualquier país, de 7 a 15 dígitos"], "8 حروف على الأقل": ["At least 8 characters", "至少 8 个字符", "कम से कम 8 अक्षर", "Mínimo 8 caracteres"], "فيها حرف إنجليزي": ["Has an English letter", "包含英文字母", "एक अंग्रेज़ी अक्षर", "Tiene una letra"], "فيها رقم": ["Has a number", "包含数字", "एक अंक", "Tiene un número"], "نسيت كلمة السر؟": ["Forgot password?", "忘记密码？", "पासवर्ड भूल गए?", "¿Olvidaste la contraseña?"], "اعمل الحساب": ["Create account", "注册", "खाता बनाएँ", "Crear cuenta"], "ادخل": ["Sign in", "登录", "साइन इन करें", "Entrar"], "أو": ["or", "或", "या", "o"], "المتابعة بحساب Google": ["Continue with Google", "使用 Google 继续", "Google से जारी रखें", "Continuar con Google"], "اكتب بالإنجليزي": ["Please type in English", "请用英文输入", "कृपया अंग्रेज़ी में लिखें", "Escribe en inglés"], "فعّل إيميلك": ["Verify your email", "验证邮箱", "ईमेल सत्यापित करें", "Verifica tu correo"], "بعتنالك لينك. افتحه وبعدين ارجع هنا، وبص في Spam كمان.": ["We sent you a link. Open it, then return here. Check spam too.", "链接已发送。打开后返回此处，也请查看垃圾邮件。", "हमने लिंक भेजा है। उसे खोलकर यहाँ लौटें, स्पैम भी देखें।", "Te enviamos un enlace. Ábrelo y vuelve. Revisa el spam."], "فعّلت الإيميل": ["I verified my email", "我已验证", "मैंने सत्यापित कर लिया", "Ya verifiqué"], "ابعت اللينك تاني": ["Resend link", "重新发送", "लिंक फिर भेजें", "Reenviar enlace"], "استخدم إيميل تاني": ["Use another email", "使用其他邮箱", "दूसरा ईमेल", "Usar otro correo"], "رقم موبايلك": ["Your phone number", "您的手机号", "आपका फ़ोन नंबर", "Tu teléfono"], "عشان نتواصل معاك لو فيه استفسار عن طلبك": ["So we can reach you about your order", "便于就订单与您联系", "ऑर्डर के बारे में संपर्क के लिए", "Para contactarte sobre tu pedido"], "حفظ ومتابعة": ["Save and continue", "保存并继续", "सहेजें और आगे बढ़ें", "Guardar y continuar"], "كمّل الشروط اللي لسه متعلّمتش.": ["Complete the unchecked requirements.", "请满足所有条件。", "बाकी शर्तें पूरी करें।", "Completa los requisitos."], "الرقم مش مظبوط.": ["Invalid number.", "号码无效。", "नंबर गलत है।", "Número no válido."], "لسه متفعلش. افتح اللينك الأول.": ["Not verified yet. Open the link first.", "尚未验证，请先打开链接。", "अभी सत्यापित नहीं, पहले लिंक खोलें।", "Aún sin verificar. Abre el enlace."], "بعتنا اللينك تاني.": ["Link sent again.", "链接已重新发送。", "लिंक फिर भेजा गया।", "Enlace reenviado."], "بعتنالك لينك على الإيميل.": ["We emailed you a link.", "链接已发至邮箱。", "लिंक ईमेल कर दिया है।", "Te enviamos un enlace."], "استنى ثانية وجرّب تاني.": ["Wait a moment and retry.", "请稍后再试。", "थोड़ा रुककर फिर कोशिश करें।", "Espera y reintenta."], "شات LANSA": ["LANSA Chat", "LANSA 聊天", "LANSA चैट", "Chat LANSA"], "ممنوع الروابط والأرقام والإعلانات": ["No links, numbers or ads", "禁止链接、号码和广告", "लिंक, नंबर और विज्ञापन मना हैं", "Sin enlaces, números ni anuncios"], "اكتب رسالة": ["Type a message", "输入消息", "संदेश लिखें", "Escribe un mensaje"], "ابدأ أول رسالة": ["Send the first message", "发送第一条消息", "पहला संदेश भेजें", "Envía el primer mensaje"], "الرسالة اترفضت: ممنوع روابط أو أرقام أو إيميلات أو إعلانات.": ["Rejected: no links, numbers, emails or ads.", "消息被拒：禁止链接、号码、邮箱和广告。", "अस्वीकृत: लिंक, नंबर, ईमेल, विज्ञापन मना।", "Rechazado: sin enlaces, números, correos ni anuncios."], "شيل": ["Remove", "移除", "हटाएँ", "Quitar"], "السلة فاضية.": ["Your cart is empty.", "购物车是空的。", "कार्ट खाली है।", "El carrito está vacío."], "اكتب اللي عايزه بالظبط والمواصفات": ["Describe exactly what you need", "请详细说明需求", "अपनी ज़रूरत विस्तार से लिखें", "Describe lo que necesitas"], "رقم عملية التحويل (لو حوّلت)": ["Transfer reference (if paid)", "转账编号（如已付款）", "ट्रांसफ़र संदर्भ (यदि भेजा)", "Referencia del pago (si pagaste)"], "ابعت الطلب": ["Send order", "提交订单", "ऑर्डर भेजें", "Enviar pedido"], "اكتب المواصفات الأول.": ["Describe your needs first.", "请先填写需求。", "पहले विवरण लिखें।", "Primero describe tu pedido."], "طلبك وصل. تابعه من «مشاريعي».": ["Order received. Track it in My projects.", "订单已收到，请在“我的项目”查看。", "ऑर्डर मिल गया। “मेरे प्रोजेक्ट” में देखें।", "Pedido recibido. Míralo en Mis proyectos."], "تسجيل خروج": ["Sign out", "退出", "साइन आउट", "Cerrar sesión"], "تم تأكيد الدفع": ["Payment confirmed", "付款已确认", "भुगतान पुष्ट", "Pago confirmado"], "الدفع لسه متأكدش": ["Payment not confirmed yet", "付款待确认", "भुगतान अभी पुष्ट नहीं", "Pago sin confirmar"], "الملفات لسه متسلمتش.": ["Files not delivered yet.", "文件尚未交付。", "फ़ाइलें अभी नहीं मिलीं।", "Archivos aún no entregados."], "مفيش طلبات لسه.": ["No orders yet.", "暂无订单。", "अभी कोई ऑर्डर नहीं।", "Aún no hay pedidos."], "لسه محتاجين نضيف قواعد Firestore.": ["The service is not set up yet.", "服务尚未启用。", "सेवा अभी चालू नहीं है।", "El servicio aún no está listo."], "إنستاباي": ["InstaPay", "InstaPay", "InstaPay", "InstaPay"], "فوري": ["Fawry", "Fawry", "Fawry", "Fawry"], "الطلبات": ["Orders", "订单", "ऑर्डर", "Pedidos"], "اقفل": ["Close", "关闭", "बंद करें", "Cerrar"], "دفع ✓ (اضغط للإلغاء)": ["Paid ✓ (tap to undo)", "已付款 ✓（点击撤销）", "भुगतान ✓ (हटाने को दबाएँ)", "Pagado ✓ (tocar para deshacer)"], "ما دفعش (اضغط لو دفع)": ["Unpaid (tap if paid)", "未付款（付款后点击）", "बकाया (भुगतान हुआ तो दबाएँ)", "Sin pagar (tocar si pagó)"], "سلّم للعميل": ["Deliver to customer", "交付给客户", "ग्राहक को दें", "Entregar al cliente"], "اسم الملف أو الموقع": ["File or site name", "文件或网站名称", "फ़ाइल या साइट का नाम", "Nombre del archivo o sitio"], "الرابط https://": ["Link https://", "链接 https://", "लिंक https://", "Enlace https://"], "وسائل الدفع": ["Payment methods", "付款方式", "भुगतान के तरीके", "Métodos de pago"], "اسم الوسيلة": ["Method name", "方式名称", "तरीके का नाम", "Nombre del método"], "بيانات التحويل اللي تظهر للعميل": ["Transfer details shown to customers", "向客户显示的转账信息", "ग्राहक को दिखने वाला विवरण", "Datos de pago para el cliente"], "ضيف": ["Add", "添加", "जोड़ें", "Añadir"]};
+const T=s=>{const i=["en","zh","hi","es"].indexOf(document.documentElement.lang);return i<0?s:TR[s]?.[i]??s};
+const tr=root=>{const w=document.createTreeWalker(root,4);let n;while(n=w.nextNode()){if(n.parentElement.closest(".l4msg,textarea,[data-raw]"))continue;const k=n.data.trim();if(TR[k])n.data=n.data.replace(k,T(k))}
+root.querySelectorAll("[placeholder]").forEach(x=>x.placeholder=T(x.placeholder))};
+let phone="",pending="";
+const V={
+verify:()=>`<div class="l4auth"><h2>فعّل إيميلك</h2><p class="l4sub">بعتنالك لينك. افتحه وبعدين ارجع هنا، وبص في Spam كمان.</p><p data-raw dir="ltr">${e(U?.email)}</p><button type="button" class="l4main" data-l4="check">فعّلت الإيميل</button><button type="button" class="l4alt" data-l4="resend">ابعت اللينك تاني</button><button type="button" class="l4link" data-l4="out">استخدم إيميل تاني</button><p role="status">${e(msg)}</p></div>`,
+phone:()=>`<div class="l4auth"><h2>رقم موبايلك</h2><p class="l4sub">عشان نتواصل معاك لو فيه استفسار عن طلبك</p><label class="l4f">رقم الموبايل<input id="l4ph" type="tel" dir="ltr" autocomplete="tel"></label>${rl("ph",["رقم من أي دولة، من 7 لـ15 رقم"])}<button type="button" class="l4main" data-l4="savephone">حفظ ومتابعة</button><p role="status">${e(msg)}</p></div>`,
+auth:()=>{const f=(id,l,t,ac)=>`<label class="l4f">${l}<input id="${id}" type="${t}" autocomplete="${ac}" ${t=="text"?"":'dir="ltr"'}></label>`,tb=(v,l)=>`<button type="button" data-l4="mode" data-v="${v}" aria-pressed="${signup==!!+v}">${l}</button>`;
+return `<div class="l4auth"><h2>${signup?"اعمل حسابك":"أهلاً بيك تاني"}</h2><p class="l4sub">حساب واحد للسلة وملفاتك والشات</p><div class="l4tabs">${tb(1,"حساب جديد")}${tb(0,"تسجيل دخول")}</div>${signup?f("l4nm","الاسم","text","name"):""}${f("l4em","الإيميل","email","email")}${signup?rl("em",["فيه علامة @","بعدها دومين زي gmail.com","من غير مسافات"])+f("l4ph","رقم الموبايل","tel","tel")+rl("ph",["رقم من أي دولة، من 7 لـ15 رقم"]):""}${f("l4pw","كلمة السر","password",signup?"new-password":"current-password")}${signup?rl("pw",["8 حروف على الأقل","فيها حرف إنجليزي","فيها رقم"]):""}${signup?"":'<button type="button" class="l4link" data-l4="reset">نسيت كلمة السر؟</button>'}<button type="button" class="l4main" data-l4="email">${signup?"اعمل الحساب":"ادخل"}</button><p role="status">${e(msg)}</p><div class="l4or">أو</div><button type="button" class="l4alt" data-l4="google">المتابعة بحساب Google</button></div>`},
+rev:()=>`<header class="l4top"><b>شات LANSA</b><small>ممنوع الروابط والأرقام والإعلانات</small></header><div id="l4log"></div><p id="l4err" role="status"></p><div class="l4send"><div><input id="l4t" maxlength="300" placeholder="اكتب رسالة" autocomplete="off"><button type="button" data-l4="send" aria-label="ابعت"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.500l7 3 3 7ZM10 13.500 21 3"/></svg></button></div></div>`,
+cart:()=>box("<h2>السلة</h2>")+(cart.length?cart.map((c,i)=>box(`<b>${e(c.t)}</b><p>${e(c.p)}</p>`+btn("del","شيل",i))).join("")+box(`<textarea id="l4sp" rows="5" maxlength="3000" placeholder="اكتب اللي عايزه بالظبط والمواصفات"></textarea><select id="l4pm" aria-label="طريقة الدفع">${pays.map(p=>`<option value="${e(p.n)}">${e(T(p.n))}</option>`).join("")}</select>${pays.filter(p=>p.i).map(p=>`<p>${e(p.n)}: ${e(p.i)}</p>`).join("")}${inp("l4rf","رقم عملية التحويل (لو حوّلت)")}${btn("order","ابعت الطلب")}`):box("السلة فاضية."))+(msg?box(e(msg)):""),
+mine:()=>box(`<h2>مشاريعي</h2><p>${e(U?.email)}</p>${btn("out","تسجيل خروج")}`)+(err?box(e(err)):orders.map(o=>box(`<b>${e(o.items.map(x=>x.t).join("، "))}</b><p>${o.paid?"تم تأكيد الدفع":"الدفع لسه متأكدش"}</p><p>${e(o.specs)}</p>`+((o.files||[]).filter(f=>/^https:\/\//.test(f.u)).map(f=>`<p><a href="${e(f.u)}" target="_blank" rel="noopener">${e(f.n)}</a></p>`).join("")||"<p>الملفات لسه متسلمتش.</p>"))).join("")||box("مفيش طلبات لسه."))
+};
+function bar(){$("l4bar").innerHTML=[["home","الرئيسية"],["rev","الشات"],["cart","السلة"],["mine","مشاريعي"]].map(([k,l])=>`<button type="button" data-l4="tab" data-v="${k}" ${k==tab?'aria-current="page"':""}>${svg(k)}${T(l)}${k=="cart"&&cart.length?" ("+cart.length+")":""}</button>`).join("")}
+function paint(){const l=$("l4log");if(!l)return;l.innerHTML=list.map(m=>`<div class="l4msg${m.n===name()?" me":""}">${m.n===name()?"":`<b>${e(m.n)}</b>`}<span>${e(m.t)}</span><small>${m.at?.toDate?m.at.toDate().toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"}):""}</small></div>`).join("")||`<p class="l4note">${T(err||"ابدأ أول رسالة")}</p>`;l.scrollTop=l.scrollHeight}
+const name=()=>(U?.displayName||"عميل "+U?.uid.slice(0,4)).slice(0,30);
+function draw(){const v=$("l4view");v.hidden=tab=="home";v.classList.toggle("chat",tab=="rev");v.innerHTML=tab=="home"?"":V[tab]();bar();tr(v);paint();
+document.querySelectorAll(".l4add").forEach(b=>b.classList.toggle("in",cart.some(c=>c.t==b.dataset.t)))}
+function go(t){msg="";if(t!="home"&&(!U||!U.emailVerified||!phone)){next=t;tab=!U?"auth":!U.emailVerified?"verify":"phone"}else tab=t;draw()}
+function listen(){stop.forEach(f=>f());stop=[];list=[];orders=[];err="";if(!U||!U.emailVerified)return;const{F,db}=K,fail=()=>{err="لسه محتاجين نضيف قواعد Firestore.";draw()};
+stop.push(F.onSnapshot(F.query(F.collection(db,"chat"),F.orderBy("at","desc"),F.limit(50)),s=>{list=s.docs.map(d=>d.data()).reverse();paint()},fail),
+F.onSnapshot(F.query(F.collection(db,"orders"),F.where("uid","==",U.uid)),s=>{orders=s.docs.map(d=>d.data());if(tab=="mine")draw()},fail))}
+const ready=(async()=>{const u="https://www.gstatic.com/firebasejs/10.12.0/firebase-";const[A,Au,F]=await Promise.all(["app.js","auth.js","firestore.js"].map(x=>import(u+x)));
+const app=A.initializeApp({ apiKey: "AIzaSyD0U4-1wp4xGI9GSS52UH-y4gV7JNGjRH4", authDomain: "dashboard-html-56ef3.firebaseapp.com", projectId: "dashboard-html-56ef3", storageBucket: "dashboard-html-56ef3.firebasestorage.app", messagingSenderId: "195526467625", appId: "1:195526467625:web:750ca56f49b2719e107c38" },"l4"),auth=Au.getAuth(app),db=F.getFirestore(app);K={Au,F,auth,db};
+F.getDoc(F.doc(db,"site","pay")).then(s=>{if(s.data()?.list?.length)pays=s.data().list}).catch(()=>{});
+Au.onAuthStateChanged(auth,async x=>{U=x;phone="";listen();
+if(U){if(pending){await setPhone(pending);pending=""}else{try{phone=(await F.getDoc(F.doc(db,"users",U.uid))).data()?.phone||""}catch{}try{phone=phone||localStorage.getItem("l4ph"+U.uid)||""}catch{}}}
+if(["auth","phone","verify"].includes(tab)){if(U)go(next)}else if(tab!="home")go(tab)})})();
+async function setPhone(p){phone=p;try{localStorage.setItem("l4ph"+U.uid,p)}catch{}try{await K.F.setDoc(K.F.doc(K.db,"users",U.uid),{phone:p,name:name(),email:U.email||""})}catch{}}
+async function act(a,v,b){
+if(a=="tab")return go(v);
+if(a=="del"){cart.splice(v,1);save();return draw()}
+if(a=="add"){if(!U||!U.emailVerified||!phone)return go("cart");const t=b.dataset.t;if(!cart.some(c=>c.t==t))cart.push({t,p:b.closest(".foot").querySelector(".pr b")?.textContent||""});save();return draw()}
+if(a=="mode"){signup=!!+v;msg="";return draw()}
+if(!K){msg="استنى ثانية وجرّب تاني.";return}
+const{Au,F,auth,db}=K;
+try{
+auth.languageCode=document.documentElement.lang;
+if(a=="resend"){await Au.sendEmailVerification(auth.currentUser);msg="بعتنا اللينك تاني.";return draw()}
+if(a=="check"){await auth.currentUser.reload();U=auth.currentUser;if(!U.emailVerified){msg="لسه متفعلش. افتح اللينك الأول.";return draw()}await U.getIdToken(true);listen();if(phone)await setPhone(phone);return go(next)}
+if(a=="savephone"){if(!pass("ph","l4ph")){msg="الرقم مش مظبوط.";return draw()}await setPhone(val("l4ph"));return go(next)}
+if(a=="google")await Au.signInWithPopup(auth,new Au.GoogleAuthProvider());
+if(a=="email"){const m=val("l4em"),p=$("l4pw").value;if(signup){const n=val("l4nm");if(!n)throw{code:"اكتب اسمك"};if(!pass("em","l4em")||!pass("ph","l4ph")||!pass("pw","l4pw")){const s=$("l4view").querySelector("[role=status]");s.textContent=T("كمّل الشروط اللي لسه متعلّمتش.");s.animate([{translate:"-8px"},{translate:"8px"},{translate:"0"}],{duration:200,iterations:2});return}pending=val("l4ph");const c=await Au.createUserWithEmailAndPassword(auth,m,p);await Au.updateProfile(c.user,{displayName:n});await Au.sendEmailVerification(c.user);draw()}else await Au.signInWithEmailAndPassword(auth,m,p)}
+if(a=="reset"){await Au.sendPasswordResetEmail(auth,val("l4em"));msg="بعتنالك لينك على الإيميل.";draw()}
+if(a=="out"){await Au.signOut(auth);cart=[];save();tab="home";draw()}
+if(a=="send"){const t=val("l4t");if(!t)return;if(BAD.test(t)){$("l4err").textContent=T("الرسالة اترفضت: ممنوع روابط أو أرقام أو إيميلات أو إعلانات.");return}$("l4err").textContent="";$("l4t").value="";await F.addDoc(F.collection(db,"chat"),{n:name(),t:t.slice(0,300),at:F.serverTimestamp()})}
+if(a=="order"){const specs=val("l4sp");if(!specs){msg="اكتب المواصفات الأول.";const k=$("l4rf").value;draw();$("l4rf").value=k;return}b.disabled=true;
+await F.addDoc(F.collection(db,"orders"),{uid:U.uid,name:name(),email:U.email||"",phone,items:cart.slice(0,20),specs,method:$("l4pm").value,ref:val("l4rf"),paid:false,files:[],at:F.serverTimestamp()});cart=[];save();msg="طلبك وصل. تابعه من «مشاريعي».";draw()}
+}catch(x){pending="";b.disabled=false;const t="⚠ "+T(x.code||"");if(tab=="auth"){const s=$("l4view").querySelector("[role=status]");s.textContent=t}else alert(t)}}
+addEventListener("click",ev=>{const b=ev.target.closest("[data-l4]");if(!b)return;ev.stopPropagation();ev.preventDefault();act(b.dataset.l4,b.dataset.v,b)},true);
+addEventListener("keydown",ev=>{if(ev.key=="Enter"&&ev.target.id=="l4t")act("send","",ev.target)});
+function decorate(){document.querySelectorAll(".card .foot").forEach(f=>{if(f.querySelector(".l4add"))return;const t=f.closest(".card").querySelector("h3")?.textContent.trim();if(!t)return;
+const b=document.createElement("button");b.type="button";b.className="l4add";b.dataset.l4="add";b.dataset.t=t;b.setAttribute("aria-label","أضف للسلة");b.innerHTML=svg("cart");b.classList.toggle("in",cart.some(c=>c.t==t));f.append(b)})}
+new MutationObserver(decorate).observe($("app"),{childList:true,subtree:true});decorate();draw();
+new MutationObserver(draw).observe(document.documentElement,{attributeFilter:["lang"]});
+})();
+</script>
+</body></html>
