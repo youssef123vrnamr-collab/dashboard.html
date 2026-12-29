@@ -982,6 +982,14 @@ html #theme>*{display:none!important}
 html #theme::after{content:"";display:block;width:20px;height:20px;margin:auto;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%274%27/%3E%3Cpath%20d%3D%27M12%202v2M12%2020v2M2%2012h2M20%2012h2M4.9%204.9l1.4%201.4M17.7%2017.7l1.4%201.4M4.9%2019.1l1.4-1.4M17.7%206.3l1.4-1.4%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%274%27/%3E%3Cpath%20d%3D%27M12%202v2M12%2020v2M2%2012h2M20%2012h2M4.9%204.9l1.4%201.4M17.7%2017.7l1.4%201.4M4.9%2019.1l1.4-1.4M17.7%206.3l1.4-1.4%27/%3E%3C/svg%3E") center/contain no-repeat}
 html[data-theme=dark] #theme::after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M21%2012.8A9%209%200%201%201%2011.2%203a7%207%200%200%200%209.8%209.8Z%27/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M21%2012.8A9%209%200%201%201%2011.2%203a7%207%200%200%200%209.8%209.8Z%27/%3E%3C/svg%3E")}
 </style>
+<script>
+/* الشات: آخر رسالة تفضل ظاهرة لما الكيبورد يفتح أو خانة الكتابة تكبر */
+{let seen;const hook=()=>{const l=document.getElementById("l4log");if(!l||l===seen)return;seen=l;let stick=true,h=l.clientHeight;
+l.addEventListener("scroll",()=>{if(l.clientHeight===h)stick=l.scrollHeight-l.scrollTop-h<80},{passive:true});
+new ResizeObserver(()=>{h=l.clientHeight;if(stick)l.scrollTop=l.scrollHeight}).observe(l)};
+new MutationObserver(hook).observe(document.body,{childList:true,subtree:true});hook();
+addEventListener("focusin",e=>{if(e.target.id==="l4t")setTimeout(()=>{const l=document.getElementById("l4log");if(l)l.scrollTop=l.scrollHeight},350)})}
+</script>
 </body></html>
 <script>
 /* رجوع الشريط السفلي بعد الخلفية أو قفل الكيبورد */
