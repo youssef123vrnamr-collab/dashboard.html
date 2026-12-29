@@ -377,9 +377,9 @@ root.querySelectorAll("[placeholder]").forEach(x=>x.placeholder=T(x.placeholder)
 const L=(navigator.language||"ar").slice(0,2)=="ar"?"ar":["zh","hi","es"].find(x=>navigator.language.startsWith(x))||"en";
 const app=A.getApp(),db=F.getFirestore(app),e=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const open=document.createElement("button"),v=document.createElement("div");open.textContent=T("الطلبات");
-open.style.cssText="position:fixed;bottom:16px;left:16px;z-index:9999;padding:12px 20px;border-radius:99px;border:0;background:#4338ca;color:#fff;font:inherit";
+open.type="button";open.innerHTML=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 13H5ZM9 8V6a3 3 0 0 1 6 0v2"/></svg>${T("الطلبات")}`;
 v.dir=L=="ar"?"rtl":"ltr";v.style.cssText="position:fixed;inset:0;z-index:10000;overflow:auto;background:Canvas;color:CanvasText;padding:16px;display:none";
-open.hidden=true;document.body.append(open,v);let orders=[],pays=[],stop;
+open.hidden=true;document.querySelector(".tabs").append(open);document.body.append(v);let orders=[],pays=[],stop;
 const card="border:1px solid #8886;border-radius:14px;padding:12px;margin:0 0 10px",field="display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:8px;font:inherit";
 function draw(){v.innerHTML=`<button data-d="close">اقفل</button><h2><span>الطلبات</span> (${orders.length})</h2>`+orders.map(o=>`<div style="${card}"><b>${e(o.name)}</b> ${e(o.email)}<p><a href="tel:${e(o.phone)}" dir="ltr">${e(o.phone)}</a></p><p>${e((o.items||[]).map(x=>x.t+" "+x.p).join("، "))}</p><p style="white-space:pre-wrap">${e(o.specs)}</p>${/^data:image\/(webp|png|jpeg);base64,/.test(o.logo||"")?`<p><img src="${e(o.logo)}" alt="لوجو العميل" style="max-width:160px;max-height:160px;background:#fff;border-radius:10px"><br><a href="${e(o.logo)}" download="logo-${e(o.id)}.${o.logo.slice(11,o.logo.indexOf(";"))}">نزّل اللوجو</a></p>`:""}<p>${e(o.method)}، عملية: ${e(o.ref)||"مفيش"}</p><button data-d="paid" data-id="${o.id}">${o.paid?"دفع ✓ (اضغط للإلغاء)":"ما دفعش (اضغط لو دفع)"}</button>${(o.files||[]).map(f=>`<p>${e(f.n)}: ${e(f.u)}</p>`).join("")}<input style="${field}" id="n${o.id}" placeholder="اسم الملف أو الموقع"><input style="${field}" id="u${o.id}" placeholder="الرابط https://" dir="ltr"><button data-d="file" data-id="${o.id}">سلّم للعميل</button></div>`).join("")+`<div style="${card}"><h3>وسائل الدفع</h3>${pays.map((p,i)=>`<p>${e(p.n)}: ${e(p.i)} <button data-d="rm" data-id="${i}">شيل</button></p>`).join("")}<input style="${field}" id="pn" placeholder="اسم الوسيلة"><input style="${field}" id="pi" placeholder="بيانات التحويل اللي تظهر للعميل"><button data-d="pay">ضيف</button></div>`;tr(v)}
 v.onclick=async ev=>{const b=ev.target.closest("[data-d]");if(!b)return;const a=b.dataset.d,id=b.dataset.id,g=i=>document.getElementById(i).value.trim();
@@ -395,4 +395,5 @@ pays=(await F.getDoc(F.doc(db,"site","pay"))).data()?.list||[]}catch{}
 stop=F.onSnapshot(F.query(F.collection(db,"orders"),F.orderBy("at","desc")),s=>{orders=s.docs.map(d=>({id:d.id,...d.data()}));if(v.style.display!="none"&&!v.contains(document.activeElement?.matches("input")?document.activeElement:null))draw()},()=>{})});
 })();
 </script>
+<style>.tabs button[hidden]{display:none}.tabs button{min-width:0}</style>
 </body></html>
