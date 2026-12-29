@@ -452,9 +452,24 @@ phone:()=>`<div class="l4auth"><h2>رقم موبايلك</h2><p class="l4sub">ع
 auth:()=>{const f=(id,l,t,ac)=>`<label class="l4f">${l}<input id="${id}" type="${t}" autocomplete="${ac}" ${t=="text"?"":'dir="ltr"'}></label>`,tb=(v,l)=>`<button type="button" data-l4="mode" data-v="${v}" aria-pressed="${signup==!!+v}">${l}</button>`;
 return `<div class="l4auth"><h2>${signup?"اعمل حسابك":"أهلاً بيك تاني"}</h2><p class="l4sub">حساب واحد للسلة وملفاتك والشات</p><div class="l4tabs">${tb(1,"حساب جديد")}${tb(0,"تسجيل دخول")}</div>${signup?f("l4nm","الاسم","text","name"):""}${f("l4em","الإيميل","email","email")}${signup?rl("em",["فيه علامة @","بعدها دومين زي gmail.com","من غير مسافات"])+f("l4ph","رقم الموبايل","tel","tel")+rl("ph",["رقم من أي دولة، من 7 لـ15 رقم"]):""}${f("l4pw","كلمة السر","password",signup?"new-password":"current-password")}${signup?rl("pw",["8 حروف على الأقل","فيها حرف إنجليزي","فيها رقم"]):""}${signup?"":'<button type="button" class="l4link" data-l4="reset">نسيت كلمة السر؟</button>'}<button type="button" class="l4main" data-l4="email">${signup?"اعمل الحساب":"ادخل"}</button><p role="status">${e(msg)}</p><div class="l4or">أو</div><button type="button" class="l4alt" data-l4="google">المتابعة بحساب Google</button></div>`},
 rev:()=>`<header class="l4top"><b>شات LANSA</b><small>ممنوع الروابط والأرقام والإعلانات</small></header><div id="l4log"></div><p id="l4err" role="status"></p><div class="l4send"><div id="l4mode" hidden><span></span><button type="button" data-l4="unmode" aria-label="إلغاء">✕</button></div><div><input id="l4t" maxlength="300" placeholder="اكتب رسالة" autocomplete="off"><button type="button" data-l4="send" aria-label="ابعت"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.500l7 3 3 7ZM10 13.500 21 3"/></svg></button></div></div>`,
-cart:()=>box("<h2>السلة</h2>")+(cart.length?cart.map((c,i)=>box(`<b>${e(c.t)}</b><p>${e(c.p)}</p>`+btn("del","شيل",i))).join("")+box(`<textarea id="l4sp" rows="5" maxlength="3000" placeholder="اكتب اللي عايزه بالظبط والمواصفات"></textarea><select id="l4pm" aria-label="طريقة الدفع">${pays.map(p=>`<option value="${e(p.n)}">${e(T(p.n))}</option>`).join("")}</select>${pays.filter(p=>p.i).map(p=>`<p>${e(p.n)}: ${e(p.i)}</p>`).join("")}${inp("l4rf","رقم عملية التحويل (لو حوّلت)")}${btn("order","ابعت الطلب")}`):box("السلة فاضية."))+(msg?box(e(msg)):""),
+cart:()=>cartView(),
 mine:()=>box(`<h2>مشاريعي</h2><p>${e(U?.email)}</p>${btn("out","تسجيل خروج")}`)+(err?box(e(err)):orders.map(o=>box(`<b>${e(o.items.map(x=>x.t).join("، "))}</b><p>${o.paid?"تم تأكيد الدفع":"الدفع لسه متأكدش"}</p><p>${e(o.specs)}</p>`+((o.files||[]).filter(f=>/^https:\/\//.test(f.u)).map(f=>`<p><a href="${e(f.u)}" target="_blank" rel="noopener">${e(f.n)}</a></p>`).join("")||"<p>الملفات لسه متسلمتش.</p>"))).join("")||box("مفيش طلبات لسه."))
 };
+const fresh=()=>({step:1,name:"",notes:"",logo:"",color:"",langs:"",method:"",ref:"",done:false});let dr=fresh();
+const chips=(k,a)=>`<div class="l4chips">${a.map(x=>`<button type="button" data-l4="pick" data-v="${k}:${x}" aria-pressed="${dr[k].split("، ").includes(x)}">${x}</button>`).join("")}</div>`;
+const field=(k,l,area)=>area?`<textarea data-f="${k}" rows="3" maxlength="2000" placeholder="${l}" aria-label="${l}">${e(dr[k])}</textarea>`:`<input data-f="${k}" maxlength="100" placeholder="${l}" aria-label="${l}" value="${e(dr[k])}">`;
+const thumb=t=>{const c=[...document.querySelectorAll("#app .card")].find(c=>c.querySelector("h3")?.textContent.trim()==t),i=c?.querySelector("img");return i?`<img src="${e(i.src)}" alt="">`:svg("cart")};
+const go3=(n,l,c="l4main")=>`<button type="button" class="${c}" data-l4="step" data-v="${n}">${l}</button>`;
+function cartView(){
+if(dr.done&&!cart.length)return box(`<div class="l4ok">✓</div><h2>طلبك وصل</h2><ol class="l4track"><li class="on">الطلب اتبعت</li><li>تأكيد الدفع</li><li>تسليم الملفات</li></ol><button type="button" class="l4main" data-l4="tab" data-v="mine">تابع طلبك</button>`);
+if(!cart.length)return box(`<h2>السلة فاضية</h2><p>اختار مشروع من الرئيسية وهيظهر هنا.</p><button type="button" class="l4main" data-l4="tab" data-v="home">تصفح المشاريع</button>`);
+const n=dr.step,m=dr.method||pays[0].n,p=pays.find(x=>x.n==m)||pays[0];
+const head=`<ol class="l4steps">${["طلبك","التفاصيل","الدفع"].map((l,i)=>`<li class="${i<n?"on":""}">${l}</li>`).join("")}</ol>`;
+const body=n==1?cart.map((c,i)=>`<div class="l4item">${thumb(c.t)}<div><b>${e(c.t)}</b><span>${e(c.p)}</span></div><button type="button" data-l4="del" data-v="${i}" aria-label="شيل">✕</button></div>`).join("")+go3(2,"التالي")
+:n==2?box(`<h3>اسم نشاطك</h3>${field("name","مثلاً: كافيه النجوم")}<h3>اللوجو</h3>${chips("logo",["عندي لوجو","محتاج لوجو"])}<h3>الألوان</h3>${chips("color",["بنفسجي","أزرق","أخضر","أحمر","دهبي"])}<h3>اللغات</h3>${chips("langs",["عربي","إنجليزي","لغات تانية"])}<h3>أي إضافات</h3>${field("notes","مميزات أو تعديلات عايزها",1)}`)+go3(3,"التالي")+go3(1,"رجوع","l4link")
+:box(`<h3>طريقة الدفع</h3><div class="l4chips pay">${pays.map(x=>`<button type="button" data-l4="method" data-v="${e(x.n)}" aria-pressed="${x.n==p.n}">${e(T(x.n))}</button>`).join("")}</div>${p.i?`<div class="l4num"><bdi>${e(p.i)}</bdi><button type="button" data-l4="copynum" data-v="${e(p.i)}">نسخ</button></div>`:"<p>هنتواصل معاك على رقمك بتفاصيل التحويل.</p>"}${field("ref","رقم عملية التحويل (لو حوّلت)")}`)+`<button type="button" class="l4main" data-l4="order">ابعت الطلب</button>`+go3(2,"رجوع","l4link");
+return `<div class="l4cart">${head}${body}<p role="status">${e(msg)}</p></div>`}
+addEventListener("input",ev=>{const k=ev.target.dataset?.f;if(k)dr[k]=ev.target.value});
 function bar(){$("l4bar").innerHTML=[["home","الرئيسية"],["rev","الشات"],["cart","السلة"],["mine","مشاريعي"]].map(([k,l])=>`<button type="button" data-l4="tab" data-v="${k}" ${k==tab?'aria-current="page"':""}><span class="ni">${svg(k)}${k=="cart"&&cart.length?`<i>${cart.length}</i>`:""}</span>${T(l)}</button>`).join("")}
 let mode=null;
 const mine=m=>m.uid?m.uid===U?.uid:m.n===name();
@@ -499,6 +514,10 @@ async function act(a,v,b){
 if(a=="tab")return go(v);
 if(a=="unmode"){if(mode?.type=="edit")$("l4t").value="";return setMode(null)}
 if(a=="del"){cart.splice(v,1);save();return draw()}
+if(a=="step"){if(v==3&&!dr.name.trim()){msg="اكتب اسم نشاطك الأول.";return draw()}msg="";dr.step=+v;draw();$("l4view").scrollTop=0;return}
+if(a=="pick"){const[k,x]=v.split(":"),set=dr[k]?dr[k].split("، "):[],has=set.includes(x);dr[k]=(k=="langs"?(has?set.filter(y=>y!=x):[...set,x]):has?[]:[x]).join("، ");b.parentElement.querySelectorAll("button").forEach(c=>c.setAttribute("aria-pressed",dr[k].split("، ").includes(c.dataset.v.split(":")[1])));return}
+if(a=="method"){dr.method=v;return draw()}
+if(a=="copynum"){try{await navigator.clipboard.writeText(v);b.textContent="اتنسخ"}catch{}return}
 if(a=="add"){if(!U||!U.emailVerified||!phone)return go("cart");const t=b.dataset.t;if(!cart.some(c=>c.t==t))cart.push({t,p:b.closest(".foot").querySelector(".pr b")?.textContent||""});save();return draw()}
 if(a=="mode"){signup=!!+v;msg="";return draw()}
 if(!K){msg="استنى ثانية وجرّب تاني.";return}
@@ -514,8 +533,9 @@ if(a=="reset"){await Au.sendPasswordResetEmail(auth,val("l4em"));msg="بعتنا
 if(a=="out"){await Au.signOut(auth);cart=[];save();tab="home";draw()}
 if(a=="send"){const t=val("l4t");if(!t)return;if(BAD.test(t)){$("l4err").textContent=T("الرسالة اترفضت: ممنوع روابط أو أرقام أو إيميلات أو إعلانات.");return}$("l4err").textContent="";const was=mode;$("l4t").value="";setMode(null);
 try{if(was?.type=="edit")await F.updateDoc(F.doc(db,"chat",was.m.id),{t:t.slice(0,300),ed:true});else{const d={n:name(),uid:U.uid,t:t.slice(0,300),at:F.serverTimestamp()};if(was)d.re=was.m.re||was.m.id;await F.addDoc(F.collection(db,"chat"),d)}}catch(x){if($("l4t")){setMode(was);$("l4t").value=t}throw x}}
-if(a=="order"){const specs=val("l4sp");if(!specs){msg="اكتب المواصفات الأول.";const k=$("l4rf").value;draw();$("l4rf").value=k;return}b.disabled=true;
-await F.addDoc(F.collection(db,"orders"),{uid:U.uid,name:name(),email:U.email||"",phone,items:cart.slice(0,20),specs,method:$("l4pm").value,ref:val("l4rf"),paid:false,files:[],at:F.serverTimestamp()});cart=[];save();msg="طلبك وصل. تابعه من «مشاريعي».";draw()}
+if(a=="order"){const specs=[["اسم النشاط",dr.name],["اللوجو",dr.logo],["الألوان",dr.color],["اللغات",dr.langs],["إضافات",dr.notes]].filter(x=>x[1].trim()).map(x=>x[0]+": "+x[1].trim()).join("\n").slice(0,3000);
+b.disabled=true;
+await F.addDoc(F.collection(db,"orders"),{uid:U.uid,name:name(),email:U.email||"",phone,items:cart.slice(0,20),specs,method:dr.method||pays[0].n,ref:dr.ref.trim().slice(0,100),paid:false,files:[],at:F.serverTimestamp()});cart=[];save();msg="";dr=fresh();dr.done=true;draw()}
 }catch(x){pending="";b.disabled=false;const t="⚠ "+T(x.code||"");if(tab=="auth"){const s=$("l4view").querySelector("[role=status]");s.textContent=t}else alert(t)}}
 addEventListener("click",ev=>{const b=ev.target.closest("[data-l4]");if(!b)return;ev.stopPropagation();ev.preventDefault();act(b.dataset.l4,b.dataset.v,b)},true);
 addEventListener("keydown",ev=>{if(ev.key=="Enter"&&ev.target.id=="l4t")act("send","",ev.target)});
@@ -572,5 +592,22 @@ header #menu .s{min-height:44px;border-radius:14px;font-weight:700}
 .l4box .btn{display:flex;width:100%;margin:12px 0 0}
 .l4box input,.l4box select,.l4box textarea{width:100%;box-sizing:border-box;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit}
 .l4send>div:last-child button{border-radius:16px}
+</style>
+<style>
+/* cart steps */
+.l4cart{max-width:520px;margin:0 auto}.l4cart>.l4main,.l4cart>.l4link{display:block;width:100%;margin-top:10px}.l4cart [role=status]{text-align:center;color:#f43f5e}
+.l4main{min-height:52px}.l4box .l4main{width:100%;margin-top:14px}
+.l4link{background:none;border:0;color:var(--mute);font:inherit;min-height:44px}
+.l4steps{display:flex;gap:8px;list-style:none;padding:0;margin:0 0 18px}
+.l4steps li{flex:1;text-align:center;font-size:.85rem;color:var(--mute);border-top:4px solid var(--line);padding-top:8px}.l4steps li.on{border-color:var(--acc);color:var(--fg);font-weight:700}
+.l4item{display:flex;align-items:center;gap:14px;padding:12px;margin-bottom:10px;border:1px solid var(--line);border-radius:18px;background:var(--soft)}
+.l4item>img,.l4item>svg{flex:none;width:68px;height:68px;border-radius:14px;object-fit:cover}.l4item>svg{fill:none;stroke:currentColor;stroke-width:1.5}
+.l4item div{flex:1;min-width:0;display:flex;flex-direction:column}.l4item button{width:40px;height:40px;border:0;border-radius:50%;background:#8882;color:var(--mute)}
+.l4cart h3{font-size:1rem;margin:16px 0 8px}.l4cart h3:first-child{margin-top:0}
+.l4chips{display:flex;flex-wrap:wrap;gap:8px}.l4chips button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:99px;background:var(--bg);color:var(--fg);font:inherit}
+.l4chips button[aria-pressed=true]{border-color:var(--acc);background:#4f46e533;font-weight:700}.l4chips.pay button{flex:1;min-height:64px;border-radius:16px}
+.l4num{display:flex;justify-content:space-between;align-items:center;margin:12px 0;padding:10px 14px;border:1px dashed var(--acc);border-radius:14px}.l4num button{border:0;background:var(--acc);color:var(--on);border-radius:10px;padding:8px 16px;font:inherit}
+.l4ok{width:72px;height:72px;margin:8px auto;border-radius:50%;display:grid;place-items:center;background:#0f766e;color:#fff;font-size:2rem}.l4ok+h2{text-align:center}
+.l4track{list-style:none;padding:0}.l4track li{padding:10px 0;color:var(--mute)}.l4track li::before{content:"○ "}.l4track li.on{color:var(--fg);font-weight:700}.l4track li.on::before{content:"● "}
 </style>
 </body></html>
