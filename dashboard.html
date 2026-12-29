@@ -437,8 +437,17 @@ html input:not([type=checkbox]),html select,html textarea{border-radius:14px;min
 </style><style>html,body,#page,#l4view,#l4log{overscroll-behavior-y:none!important}#l4log{min-height:0;overflow-y:auto!important;touch-action:pan-y}</style>
 <script>
 (()=>{
-let x,y,box,els=[],edge=0,start=0;
-const doc=()=>document.scrollingElement;
+let x,y,box,els=[],edge=0,start=0,down=false,timer;
+const last=new WeakMap(),doc=()=>document.scrollingElement;
+const pos=e=>getComputedStyle(e).position;
+function parts(n,out=[]){
+  for(const c of n.children){
+    if(!c.offsetHeight||/fixed|sticky/.test(pos(c)))continue;
+    if([...c.querySelectorAll("*")].some(k=>pos(k)==="fixed"))parts(c,out);else out.push(c);
+  }
+  return out;
+}
+const targets=b=>parts(b===doc()?document.body:b);
 function scroller(t){
   for(;t&&t!==document.body&&t!==doc();t=t.parentElement){
     if(t.id==="l4log"||(t.scrollHeight>t.clientHeight+1&&/auto|scroll/.test(getComputedStyle(t).overflowY)))return t;
@@ -447,49 +456,36 @@ function scroller(t){
   return doc();
 }
 function release(){
-  for(const e of els){e.style.transition="transform .35s cubic-bezier(.2,.8,.3,1)";e.style.transform="";
-    setTimeout(()=>{if(!edge){e.style.transition="";e.style.transformOrigin=""}},360)}
-  els=[];edge=0;
+  if(!edge)return;
+  const old=els;els=[];edge=0;
+  for(const e of old){e.style.transition="translate .5s cubic-bezier(.22,1,.36,1)";e.style.translate=""}
+  timer=setTimeout(()=>{for(const e of old)e.style.transition=""},520);
 }
 addEventListener("touchstart",e=>{
-  release();
-  const t=e.target;
-  box=e.touches.length>1||t.closest("input,textarea,select,canvas,iframe,#l4bar")?null:scroller(t);
-  x=e.touches[0].clientX;y=e.touches[0].clientY;
+  down=true;release();
+  box=e.touches.length>1||e.target.closest("input,textarea,select,canvas,iframe,#l4bar,.tabs")?null:scroller(e.target);
+  x=e.touches[0].clientX;y=start=e.touches[0].clientY;
 },{passive:true,capture:true});
 addEventListener("touchmove",e=>{
   if(!box||e.touches.length>1)return;
-  const cx=e.touches[0].clientX,cy=e.touches[0].clientY,dy=cy-y;
+  const cx=e.touches[0].clientX,cy=e.touches[0].clientY;
   if(!edge){
-    if(Math.abs(cx-x)>Math.abs(dy))return;
     const top=box.scrollTop<=0,bottom=box.scrollTop+box.clientHeight>=box.scrollHeight-1;
-    const dir=top&&dy>0?1:bottom&&dy<0?-1:0;
-    if(!dir){start=cy;return}
-    edge=dir;start=cy;
-    els=box===doc()?[...document.body.children].filter(c=>c.offsetHeight&&!/fixed|sticky/.test(getComputedStyle(c).position)):[box];
-    const at=box===doc()?(dir>0?0:innerHeight):null;
-    for(const el of els){const r=el.getBoundingClientRect();
-      el.style.transition="none";
-      el.style.transformOrigin="50% "+(at===null?(dir>0?"0":"100%"):(at-r.top)+"px")}
+    const dir=top&&cy>y?1:bottom&&cy<y?-1:0;
+    if(!dir||Math.abs(cx-x)>Math.abs(cy-y)){start=cy;return}
+    edge=dir;clearTimeout(timer);els=targets(box);
+    for(const el of els)el.style.transition="none";
   }
-  const pull=Math.max(0,(cy-start)*edge);
-  const s=1+.025*(1-Math.exp(-pull/200));
-  for(const el of els)el.style.transform="scaleY("+s+")";
+  const off=70*(1-Math.exp(-Math.max(0,(cy-start)*edge)*.4/70))*edge;
+  for(const el of els)el.style.translate="0 "+off+"px";
 },{passive:true,capture:true});
-let down=false;const last=new WeakMap();
-addEventListener("touchstart",()=>down=true,{passive:true,capture:true});
-for(const n of ["touchend","touchcancel"])addEventListener(n,()=>down=false,{capture:true});
+for(const n of ["touchend","touchcancel"])addEventListener(n,()=>{down=false;release()},{capture:true});
 addEventListener("scroll",e=>{
   const b=e.target===document?doc():e.target,p=b.scrollTop,d=p-(last.get(b)??p);last.set(b,p);
   if(down||Math.abs(d)<8)return;
   const dir=d<0&&p<=0?1:d>0&&p+b.clientHeight>=b.scrollHeight-1?-1:0;
   if(!dir)return;
-  const list=b===doc()?[...document.body.children].filter(c=>c.offsetHeight&&!/fixed|sticky/.test(getComputedStyle(c).position)):[b];
-  for(const el of list){const r=el.getBoundingClientRect();
-    const o="50% "+(b===doc()?(dir>0?0:innerHeight)-r.top+"px":dir>0?"0":"100%");
-    el.animate([{transform:"none",transformOrigin:o},{transform:"scaleY(1.015)",transformOrigin:o},{transform:"none",transformOrigin:o}],{duration:350,easing:"ease-out"})}
+  for(const el of targets(b))el.animate([{translate:"0 0",easing:"cubic-bezier(.2,.8,.4,1)"},{translate:"0 "+10*dir+"px",offset:.35,easing:"cubic-bezier(.45,0,.2,1)"},{translate:"0 0"}],{duration:480});
 },{passive:true,capture:true});
-addEventListener("touchend",release,{capture:true});
-addEventListener("touchcancel",release,{capture:true});
 })();
 </script></body></html>
