@@ -462,7 +462,7 @@ verify:()=>`<div class="l4auth"><h2>فعّل إيميلك</h2><p class="l4sub">�
 phone:()=>`<div class="l4auth"><h2>رقم موبايلك</h2><p class="l4sub">عشان نتواصل معاك لو فيه استفسار عن طلبك</p><label class="l4f">رقم الموبايل<input id="l4ph" type="tel" dir="ltr" autocomplete="tel"></label>${rl("ph",["رقم من أي دولة، من 7 لـ15 رقم"])}<button type="button" class="l4main" data-l4="savephone">حفظ ومتابعة</button><p role="status">${e(msg)}</p></div>`,
 auth:()=>{const f=(id,l,t,ac)=>`<label class="l4f">${l}<input id="${id}" type="${t}" autocomplete="${ac}" ${t=="text"?"":'dir="ltr"'}></label>`,tb=(v,l)=>`<button type="button" data-l4="mode" data-v="${v}" aria-pressed="${signup==!!+v}">${l}</button>`;
 return `<div class="l4auth"><h2>${signup?"اعمل حسابك":"أهلاً بيك تاني"}</h2><p class="l4sub">حساب واحد للسلة وملفاتك والشات</p><div class="l4tabs">${tb(1,"حساب جديد")}${tb(0,"تسجيل دخول")}</div>${signup?f("l4nm","الاسم","text","name"):""}${f("l4em","الإيميل","email","email")}${signup?rl("em",["فيه علامة @","بعدها دومين زي gmail.com","من غير مسافات"])+f("l4ph","رقم الموبايل","tel","tel")+rl("ph",["رقم من أي دولة، من 7 لـ15 رقم"]):""}${f("l4pw","كلمة السر","password",signup?"new-password":"current-password")}${signup?rl("pw",["8 حروف على الأقل","فيها حرف إنجليزي","فيها رقم"]):""}${signup?"":'<button type="button" class="l4link" data-l4="reset">نسيت كلمة السر؟</button>'}<button type="button" class="l4main" data-l4="email">${signup?"اعمل الحساب":"ادخل"}</button><p role="status">${e(msg)}</p><div class="l4or">أو</div><button type="button" class="l4alt" data-l4="google">المتابعة بحساب Google</button></div>`},
-rev:()=>`<header class="l4top"><b>شات LANSA</b><small>ممنوع الروابط والأرقام والإعلانات</small></header><div id="l4log"></div><p id="l4err" role="status"></p><div class="l4send"><div id="l4mode" hidden><span></span><button type="button" data-l4="unmode" aria-label="إلغاء">✕</button></div><div><textarea id="l4t" rows="1" dir="auto" maxlength="300" placeholder="اكتب رسالة" autocomplete="off" enterkeyhint="enter"></textarea><button type="button" data-l4="send" aria-label="ابعت"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>`,
+rev:()=>`<header class="l4top"><b>شات LANSA</b><small>ممنوع الروابط والأرقام والإعلانات</small><em id="l4on" data-raw hidden></em></header><div id="l4log"></div><p id="l4err" role="status"></p><div id="l4typing" data-raw hidden role="status" aria-label="في حد بيكتب"><svg viewBox="0 0 90 28" aria-hidden="true"><path pathLength="100" d="M84 17C76 3 70 5 71 15S64 25 59 14S49 4 49 16S40 24 36 15S28 8 26 17S16 22 6 13"/></svg></div><div class="l4send"><div id="l4mode" hidden><span></span><button type="button" data-l4="unmode" aria-label="إلغاء">✕</button></div><div><textarea id="l4t" rows="1" dir="auto" maxlength="300" placeholder="اكتب رسالة" autocomplete="off" enterkeyhint="enter"></textarea><button type="button" data-l4="send" aria-label="ابعت"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>`,
 cart:()=>cartView(),
 mine:()=>box(`<i class="pava" aria-hidden="true">${e((U?.email||"?")[0].toUpperCase())}</i><h2>مشاريعي</h2><p dir="ltr">${e(U?.email)}</p>${waBtn("أهلاً، عايز أسأل عن طلبي. إيميلي: "+(U?.email||""))}${btn("out","تسجيل خروج")}`)+(err?box(e(err)):orders.map(o=>box(`<b>${e(o.items.map(x=>x.t).join("، "))}</b>${payBox(o)}${!o.paid&&!o.ref?`<button type="button" class="l4del" data-l4="delorder" data-v="${o.id}">${T("مسح الطلب")}</button>`:""}<p>${e(o.specs)}</p>`+((o.files||[]).filter(f=>/^https:\/\//.test(f.u)).map(f=>`<p><a href="${e(f.u)}" target="_blank" rel="noopener">${e(f.n)}</a></p>`).join("")||"<p>الملفات لسه متسلمتش.</p>"))).join("")||box(`<i class="pico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></svg></i><p>مفيش طلبات لسه.</p>`))
 };
@@ -504,7 +504,7 @@ let mode=null;
 const mine=m=>m.uid?m.uid===U?.uid:m.n===name();
 const bubble=(m,sub)=>`<div class="l4msg${mine(m)?" me":""}${sub?" sub":""}" data-id="${e(m.id)}" tabindex="0">${mine(m)?"":`<b>${e(m.n)}</b>`}<span>${e(m.t)}</span><small>${m.ed?T("متعدلة")+" · ":""}${m.at?.toDate?m.at.toDate().toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"}):""}</small></div>`;
 function paint(){const l=$("l4log");if(!l)return;const end=!l.children.length||l.scrollHeight-l.scrollTop-l.clientHeight<90,ids=new Set(list.map(m=>m.id));
-l.innerHTML=list.filter(m=>!m.re||!ids.has(m.re)).map(m=>bubble(m)+list.filter(c=>c.re===m.id).map(c=>bubble(c,1)).join("")).join("")||`<p class="l4note">${T(err||"ابدأ أول رسالة")}</p>`;if(end)l.scrollTop=l.scrollHeight}
+l.innerHTML=list.filter(m=>!m.re||!ids.has(m.re)).map(m=>bubble(m)+list.filter(c=>c.re===m.id).map(c=>bubble(c,1)).join("")).join("")||`<p class="l4note">${T(err||"ابدأ أول رسالة")}</p>`;if(end)l.scrollTop=l.scrollHeight;showPeople()}
 function setMode(v){mode=v;const h=$("l4mode");if(!h)return;h.hidden=!v;if(!v)return;const i=$("l4t");h.querySelector("span").textContent=v.type=="edit"?T("بتعدّل رسالتك"):T("رد على")+" "+v.m.n+": "+v.m.t.slice(0,40);if(v.type=="edit")i.value=v.m.t;i.focus()}
 const sheet=document.body.appendChild(document.createElement("dialog"));sheet.id="l4sheet";sheet.tabIndex=-1;sheet.autofocus=true;
 function openSheet(id){const m=list.find(x=>x.id===id);if(!m)return;const own=m.uid===U?.uid,P={reply:'<path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 7 7v4"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',edit:'<path d="m4 20 1-5L16 4l4 4L9 19Z"/>',rm:'<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7"/>'},o=(a,l,c="")=>`<button type="button" data-a="${a}" class="${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${P[a]}</svg><span>${T(l)}</span></button>`;
@@ -537,7 +537,21 @@ if(!total)return h+"<p>"+T("بنحدد سعر طلبك، وهيظهر هنا.")+
 const half=Math.ceil(total/2),p=pays.find(x=>x.n==o.method)||{},second=o.paid,k=second?"ref2":"ref",back=o.paid?`<button type="button" class="l4link" data-l4="refund" data-v="${o.id}">${T("طلب استرجاع")}</button>`:"";
 if(o.paid&&o.paid2)return h+"<p>"+T("تم دفع المبلغ كله.")+"</p>"+back;
 return h+`<p>${T("الإجمالي")} ${total} ${T("ج.م")}</p><p>${second?T("المقدم اتأكد. الباقي"):T("المقدم المطلوب")}: <b>${second?total-half:half} ${T("ج.م")}</b></p>`+(o[k]?`<p>${T("استلمنا رقم العملية")} ${e(o[k])} — ${T("بنراجعه.")}</p>`:`${isLink(p.i)?`<p><a class="l4main" style="display:block;box-sizing:border-box;padding:16px;text-align:center;text-decoration:none" href="${e(p.i.trim())}" target="_blank" rel="noopener">${T("ادفع بإنستاباي")}</a></p><p>${T("اكتب المبلغ المطلوب، وحط كود الطلب في ملاحظة التحويل لو ينفع.")}</p>`:`<p>${T("حوّل على")} ${e(o.method)}: <b dir="ltr">${e(p.i||"")}</b> <button type="button" class="l4link" data-l4="copynum" data-v="${e(p.i||"")}">${T("نسخ")}</button> ${T("واكتب الكود في ملاحظة التحويل لو ينفع.")}</p>${/600/.test(o.method)?`<p><b>${T("قول لبياع فوري: عايز أشحن حساب ماي فوري بكود 600 على الرقم ده، وخد منه الإيصال واكتب رقم العملية.")}</b></p>`:""}`}`+`<input id="x${o.id}" placeholder="${T("رقم عملية التحويل")}"><button type="button" class="l4main" data-l4="${k}" data-v="${o.id}">${T("حوّلت")}</button>`)+back}
-function listen(){stop.forEach(f=>f());stop=[];list=[];orders=[];err="";if(!U||!U.emailVerified)return;const{F,db}=K,fail=()=>{err="لسه محتاجين نضيف قواعد Firestore.";draw()};
+// online count + typing indicator
+let people=[],typing=false,idle;
+const beat=()=>{if(!K||!U?.emailVerified||document.hidden)return;K.F.setDoc(K.F.doc(K.db,"presence",U.uid),{at:K.F.serverTimestamp(),ty:typing}).catch(()=>{})};
+const leave=()=>{clearTimeout(idle);typing=false;if(K&&U?.emailVerified)K.F.deleteDoc(K.F.doc(K.db,"presence",U.uid)).catch(()=>{})};
+const setTyping=v=>{clearTimeout(idle);if(v)idle=setTimeout(()=>setTyping(false),3000);if(typing!==v){typing=v;beat()}};
+function showPeople(){const c=$("l4on"),w=$("l4typing");if(!c||!w)return;
+const now=Math.max(0,...people.map(p=>p.at)),on=people.filter(p=>now-p.at<70000),ty=on.filter(p=>p.ty&&p.id!==U?.uid);
+c.hidden=!on.length;c.textContent=on.length+" متصل الآن";w.hidden=!ty.length;}
+setInterval(beat,25000);
+addEventListener("visibilitychange",()=>document.hidden?leave():beat());
+addEventListener("pagehide",leave);
+addEventListener("input",ev=>{if(ev.target.id=="l4t")setTyping(!!ev.target.value.trim())});
+function listen(){stop.forEach(f=>f());stop=[];people=[];list=[];orders=[];err="";if(!U||!U.emailVerified)return;const{F,db}=K,fail=()=>{err="لسه محتاجين نضيف قواعد Firestore.";draw()};
+beat();
+stop.push(F.onSnapshot(F.query(F.collection(db,"presence"),F.orderBy("at","desc"),F.limit(100)),s=>{people=s.docs.map(d=>{const x=d.data({serverTimestamps:"estimate"});return{id:d.id,n:x.n,ty:x.ty,at:x.at?.toMillis?.()||0}});showPeople()},()=>{}));
 stop.push(F.onSnapshot(F.query(F.collection(db,"chat"),F.orderBy("at","desc"),F.limit(50)),s=>{list=s.docs.map(d=>({id:d.id,...d.data()})).reverse();paint()},fail),
 F.onSnapshot(F.query(F.collection(db,"orders"),F.where("uid","==",U.uid)),s=>{orders=s.docs.map(d=>({id:d.id,...d.data()}));if(tab=="mine")draw()},fail))}
 const ready=(async()=>{const u="https://www.gstatic.com/firebasejs/10.12.0/firebase-";const[A,Au,F]=await Promise.all(["app.js","auth.js","firestore.js"].map(x=>import(u+x)));
@@ -574,8 +588,8 @@ if(a=="savephone"){if(!pass("ph","l4ph")){msg="الرقم مش مظبوط.";retu
 if(a=="google")await Au.signInWithPopup(auth,new Au.GoogleAuthProvider());
 if(a=="email"){const m=val("l4em"),p=$("l4pw").value;if(signup){const n=val("l4nm");if(!n)throw{code:"اكتب اسمك"};if(!pass("em","l4em")||!pass("ph","l4ph")||!pass("pw","l4pw")){const s=$("l4view").querySelector("[role=status]");s.textContent=T("كمّل الشروط اللي لسه متعلّمتش.");s.animate([{translate:"-8px"},{translate:"8px"},{translate:"0"}],{duration:200,iterations:2});return}pending=val("l4ph");const c=await Au.createUserWithEmailAndPassword(auth,m,p);await Au.updateProfile(c.user,{displayName:n});await Au.sendEmailVerification(c.user);draw()}else await Au.signInWithEmailAndPassword(auth,m,p)}
 if(a=="reset"){await Au.sendPasswordResetEmail(auth,val("l4em"));msg="بعتنالك لينك على الإيميل.";draw()}
-if(a=="out"){await Au.signOut(auth);cart=[];save();tab="home";draw()}
-if(a=="send"){const t=val("l4t");if(!t)return;if(BAD.test(t)){$("l4err").textContent=T("الرسالة اترفضت: ممنوع روابط أو أرقام أو إيميلات أو إعلانات.");return}$("l4err").textContent="";const was=mode;$("l4t").value="";$("l4t").style.height="";setMode(null);
+if(a=="out"){leave();await Au.signOut(auth);cart=[];save();tab="home";draw()}
+if(a=="send"){const t=val("l4t");if(!t)return;setTyping(false);if(BAD.test(t)){$("l4err").textContent=T("الرسالة اترفضت: ممنوع روابط أو أرقام أو إيميلات أو إعلانات.");return}$("l4err").textContent="";const was=mode;$("l4t").value="";$("l4t").style.height="";setMode(null);
 const sb=document.querySelector('[data-l4="send"]'),t0=Date.now();sb?.classList.remove("sent");sb?.classList.add("busy");
 try{if(was?.type=="edit")await F.updateDoc(F.doc(db,"chat",was.m.id),{t:t.slice(0,300),ed:true});else{const d={n:name(),uid:U.uid,t:t.slice(0,300),at:F.serverTimestamp()};if(was)d.re=was.m.re||was.m.id;await F.addDoc(F.collection(db,"chat"),d)}}catch(x){if($("l4t")){setMode(was);$("l4t").value=t}sb?.classList.remove("busy");throw x}
 setTimeout(()=>{sb?.classList.remove("busy");sb?.classList.add("sent");setTimeout(()=>sb?.classList.remove("sent"),600)},Math.max(0,500-(Date.now()-t0)))}
@@ -819,4 +833,15 @@ html .l4send button.sent svg{animation:l4fly .6s ease}
 @keyframes l4fly{45%{translate:0 -36px;opacity:0}46%{translate:0 36px;opacity:0}}
 </style>
 <script>addEventListener("input",e=>{const t=e.target;if(t.id!="l4t")return;t.style.height="";t.style.setProperty("height",Math.min(t.scrollHeight,120)+"px","important")})</script>
+<style>
+#l4on{justify-self:start;display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:2px 10px;border-radius:99px;background:#22c55e1f;color:#16a34a;font-size:.75rem;font-style:normal;font-weight:600}
+#l4on::before{content:"";width:7px;height:7px;border-radius:50%;background:#22c55e}
+#l4typing{align-self:flex-start;width:max-content;margin:0 14px 4px;padding:6px 14px;border-radius:24px;background:#22232b;box-shadow:inset 0 0 0 1px #ffffff12;direction:ltr}
+html[dir=rtl] #l4typing{align-self:flex-end}
+#l4typing svg{display:block;width:80px;height:25px;overflow:visible;fill:none;stroke:#a5b4fc;stroke-width:2.5;stroke-linecap:round;filter:drop-shadow(0 0 4px #818cf8)}
+#l4typing path{stroke-dasharray:100 100;animation:l4ink 1.8s ease-in-out infinite}
+@keyframes l4ink{0%{stroke-dashoffset:100}60%,75%{stroke-dashoffset:0}100%{stroke-dashoffset:-100}}
+@media (prefers-reduced-motion:reduce){#l4typing path{animation:none}}
+#l4on[hidden],#l4typing[hidden]{display:none}
+</style>
 </body></html>
