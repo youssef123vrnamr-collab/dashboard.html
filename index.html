@@ -539,7 +539,8 @@ if(o.paid&&o.paid2)return h+"<p>"+T("تم دفع المبلغ كله.")+"</p>"+b
 return h+`<p>${T("الإجمالي")} ${total} ${T("ج.م")}</p><p>${second?T("المقدم اتأكد. الباقي"):T("المقدم المطلوب")}: <b>${second?total-half:half} ${T("ج.م")}</b></p>`+(o[k]?`<p>${T("استلمنا رقم العملية")} ${e(o[k])} — ${T("بنراجعه.")}</p>`:`${isLink(p.i)?`<p><a class="l4main" style="display:block;box-sizing:border-box;padding:16px;text-align:center;text-decoration:none" href="${e(p.i.trim())}" target="_blank" rel="noopener">${T("ادفع بإنستاباي")}</a></p><p>${T("اكتب المبلغ المطلوب، وحط كود الطلب في ملاحظة التحويل لو ينفع.")}</p>`:`<p>${T("حوّل على")} ${e(o.method)}: <b dir="ltr">${e(p.i||"")}</b> <button type="button" class="l4link" data-l4="copynum" data-v="${e(p.i||"")}">${T("نسخ")}</button> ${T("واكتب الكود في ملاحظة التحويل لو ينفع.")}</p>${/600/.test(o.method)?`<p><b>${T("قول لبياع فوري: عايز أشحن حساب ماي فوري بكود 600 على الرقم ده، وخد منه الإيصال واكتب رقم العملية.")}</b></p>`:""}`}`+`<input id="x${o.id}" placeholder="${T("رقم عملية التحويل")}"><button type="button" class="l4main" data-l4="${k}" data-v="${o.id}">${T("حوّلت")}</button>`)+back}
 // online count + typing indicator
 let people=[],typing=false,idle;
-const beat=()=>{if(!K||!U?.emailVerified||document.hidden)return;K.F.setDoc(K.F.doc(K.db,"presence",U.uid),{at:K.F.serverTimestamp(),ty:typing}).catch(()=>{})};
+const beat=()=>{if(!K||!U?.emailVerified||document.hidden)return;K.F.setDoc(K.F.doc(K.db,"presence",U.uid),{at:K.F.serverTimestamp(),ty:typing}).catch(x=>presErr("كتابة",x))};
+const presErr=(w,x)=>{console.warn("presence",w,x.code);const c=$("l4err");if(c)c.textContent="⚠ المتصلين ("+w+"): "+x.code};
 const leave=()=>{clearTimeout(idle);typing=false;if(K&&U?.emailVerified)K.F.deleteDoc(K.F.doc(K.db,"presence",U.uid)).catch(()=>{})};
 const setTyping=v=>{clearTimeout(idle);if(v)idle=setTimeout(()=>setTyping(false),3000);if(typing!==v){typing=v;beat()}};
 function showPeople(){const c=$("l4on"),w=$("l4typing");if(!c||!w)return;
@@ -551,7 +552,7 @@ addEventListener("pagehide",leave);
 addEventListener("input",ev=>{if(ev.target.id=="l4t")setTyping(!!ev.target.value.trim())});
 function listen(){stop.forEach(f=>f());stop=[];people=[];list=[];orders=[];err="";if(!U||!U.emailVerified)return;const{F,db}=K,fail=()=>{err="لسه محتاجين نضيف قواعد Firestore.";draw()};
 beat();
-stop.push(F.onSnapshot(F.query(F.collection(db,"presence"),F.orderBy("at","desc"),F.limit(100)),s=>{people=s.docs.map(d=>{const x=d.data({serverTimestamps:"estimate"});return{id:d.id,n:x.n,ty:x.ty,at:x.at?.toMillis?.()||0}});showPeople()},()=>{}));
+stop.push(F.onSnapshot(F.query(F.collection(db,"presence"),F.orderBy("at","desc"),F.limit(100)),s=>{people=s.docs.map(d=>{const x=d.data({serverTimestamps:"estimate"});return{id:d.id,n:x.n,ty:x.ty,at:x.at?.toMillis?.()||0}});showPeople()},x=>{people=[];showPeople();presErr("قراءة",x)}));
 stop.push(F.onSnapshot(F.query(F.collection(db,"chat"),F.orderBy("at","desc"),F.limit(50)),s=>{list=s.docs.map(d=>({id:d.id,...d.data()})).reverse();paint()},fail),
 F.onSnapshot(F.query(F.collection(db,"orders"),F.where("uid","==",U.uid)),s=>{orders=s.docs.map(d=>({id:d.id,...d.data()}));if(tab=="mine")draw()},fail))}
 const ready=(async()=>{const u="https://www.gstatic.com/firebasejs/10.12.0/firebase-";const[A,Au,F]=await Promise.all(["app.js","auth.js","firestore.js"].map(x=>import(u+x)));
@@ -943,3 +944,12 @@ requestAnimationFrame(frame)}
 requestAnimationFrame(frame)},true)})();
 </script>
 </body></html>
+<script>
+/* رجوع الشريط السفلي بعد الخلفية أو قفل الكيبورد */
+(()=>{const show=()=>{document.getElementById("l4bar")?.classList.remove("away");document.querySelector("header")?.classList.remove("away")};
+const drop=()=>{const a=document.activeElement;if(a&&a.id==="l4t")a.blur()};
+document.addEventListener("visibilitychange",()=>{drop();if(!document.hidden)show()});
+addEventListener("pageshow",()=>{drop();show()});
+let h=window.visualViewport?.height||0;
+window.visualViewport?.addEventListener("resize",()=>{const n=visualViewport.height;if(n-h>120){drop();show()}h=n})})();
+</script>
