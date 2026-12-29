@@ -69,7 +69,7 @@ document.addEventListener("pointerdown",e=>{if(!ok(e.target))getSelection().remo
 </head>
 <body><main><h1>لوحة التحكم</h1><a href="https://lansa-store.vercel.app/" target="_blank" rel="noopener">افتح موقع العملاء</a><p id="msg" role="status"></p>
 
-<div id="boot" role="status" aria-label="جاري التحميل"></div><div id="login" hidden><input id="em" type="email" placeholder="الإيميل"><input id="pw" type="password" placeholder="كلمة السر"><button id="in">دخول</button> <button id="up" hidden>إنشاء حساب الأدمن</button></div>
+<div id="boot" role="status" aria-label="جاري التحميل"></div><div id="login" hidden><input id="em" type="email" placeholder="الإيميل"><input id="pw" type="password" placeholder="كلمة السر"><button id="in">دخول</button> <button id="gg" type="button">دخول بحساب Google</button> <button id="up" hidden>إنشاء حساب الأدمن</button></div>
 <div id="panel" hidden><p id="shield"></p><details id="rules" hidden open><summary>قواعد Firestore الجديدة: انسخها وانشرها، وبعدين حدّث الصفحة</summary><textarea readonly dir="ltr" style="min-height:260px">rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -77,7 +77,7 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.firebase.sign_in_provider == 'password';
     }
     function isAdmin() {
-      return byPassword() && get(/databases/$(database)/documents/site/admin).data.uid == request.auth.uid;
+      return request.auth != null && get(/databases/$(database)/documents/site/admin).data.uid == request.auth.uid;
     }
     match /site/admin {
       allow read: if true;
@@ -351,6 +351,7 @@ async function checkRules(){
   catch(e){$("rules").hidden=true;$("shield").innerHTML=e.code==="permission-denied"?ico("save")+" الحماية شغالة":"معرفتش أفحص الحماية، حدّث الصفحة"}
 }
 $("in").onclick=()=>A.signInWithEmailAndPassword(auth,$("em").value,$("pw").value).catch(why);
+$("gg").onclick=()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(why);
 $("up").onclick=()=>A.createUserWithEmailAndPassword(auth,$("em").value,$("pw").value).catch(why);
 $("out").onclick=()=>A.signOut(auth).then(()=>location.reload());
 F.getDoc(adminRef).then(s=>{$("up").hidden=s.exists()}).catch(()=>say("اعمل Firestore وانشر القواعد الأول"));
