@@ -434,4 +434,62 @@ html input:not([type=checkbox]),html select,html textarea{border-radius:14px;min
 #ordv .payrow b{display:block}
 #ordv .payrow bdi{display:block;font-size:.85rem;opacity:.7;overflow-wrap:anywhere;text-align:right}
 #ordv .payrow button{flex:none;margin:0}
-</style></body></html>
+</style><style>html,body,#page,#l4view,#l4log{overscroll-behavior-y:none!important}#l4log{min-height:0;overflow-y:auto!important;touch-action:pan-y}</style>
+<script>
+(()=>{
+let x,y,box,els=[],edge=0,start=0;
+const doc=()=>document.scrollingElement;
+function scroller(t){
+  for(;t&&t!==document.body&&t!==doc();t=t.parentElement){
+    if(t.id==="l4log"||(t.scrollHeight>t.clientHeight+1&&/auto|scroll/.test(getComputedStyle(t).overflowY)))return t;
+    if(t.id==="l4view")return t.classList.contains("chat")?null:t;
+  }
+  return doc();
+}
+function release(){
+  for(const e of els){e.style.transition="transform .35s cubic-bezier(.2,.8,.3,1)";e.style.transform="";
+    setTimeout(()=>{if(!edge){e.style.transition="";e.style.transformOrigin=""}},360)}
+  els=[];edge=0;
+}
+addEventListener("touchstart",e=>{
+  release();
+  const t=e.target;
+  box=e.touches.length>1||t.closest("input,textarea,select,canvas,iframe,#l4bar")?null:scroller(t);
+  x=e.touches[0].clientX;y=e.touches[0].clientY;
+},{passive:true,capture:true});
+addEventListener("touchmove",e=>{
+  if(!box||e.touches.length>1)return;
+  const cx=e.touches[0].clientX,cy=e.touches[0].clientY,dy=cy-y;
+  if(!edge){
+    if(Math.abs(cx-x)>Math.abs(dy))return;
+    const top=box.scrollTop<=0,bottom=box.scrollTop+box.clientHeight>=box.scrollHeight-1;
+    const dir=top&&dy>0?1:bottom&&dy<0?-1:0;
+    if(!dir){start=cy;return}
+    edge=dir;start=cy;
+    els=box===doc()?[...document.body.children].filter(c=>c.offsetHeight&&!/fixed|sticky/.test(getComputedStyle(c).position)):[box];
+    const at=box===doc()?(dir>0?0:innerHeight):null;
+    for(const el of els){const r=el.getBoundingClientRect();
+      el.style.transition="none";
+      el.style.transformOrigin="50% "+(at===null?(dir>0?"0":"100%"):(at-r.top)+"px")}
+  }
+  const pull=Math.max(0,(cy-start)*edge);
+  const s=1+.025*(1-Math.exp(-pull/200));
+  for(const el of els)el.style.transform="scaleY("+s+")";
+},{passive:true,capture:true});
+let down=false;const last=new WeakMap();
+addEventListener("touchstart",()=>down=true,{passive:true,capture:true});
+for(const n of ["touchend","touchcancel"])addEventListener(n,()=>down=false,{capture:true});
+addEventListener("scroll",e=>{
+  const b=e.target===document?doc():e.target,p=b.scrollTop,d=p-(last.get(b)??p);last.set(b,p);
+  if(down||Math.abs(d)<8)return;
+  const dir=d<0&&p<=0?1:d>0&&p+b.clientHeight>=b.scrollHeight-1?-1:0;
+  if(!dir)return;
+  const list=b===doc()?[...document.body.children].filter(c=>c.offsetHeight&&!/fixed|sticky/.test(getComputedStyle(c).position)):[b];
+  for(const el of list){const r=el.getBoundingClientRect();
+    const o="50% "+(b===doc()?(dir>0?0:innerHeight)-r.top+"px":dir>0?"0":"100%");
+    el.animate([{transform:"none",transformOrigin:o},{transform:"scaleY(1.015)",transformOrigin:o},{transform:"none",transformOrigin:o}],{duration:350,easing:"ease-out"})}
+},{passive:true,capture:true});
+addEventListener("touchend",release,{capture:true});
+addEventListener("touchcancel",release,{capture:true});
+})();
+</script></body></html>
