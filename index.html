@@ -462,7 +462,7 @@ verify:()=>`<div class="l4auth"><h2>فعّل إيميلك</h2><p class="l4sub">�
 phone:()=>`<div class="l4auth"><h2>رقم موبايلك</h2><p class="l4sub">عشان نتواصل معاك لو فيه استفسار عن طلبك</p><label class="l4f">رقم الموبايل<input id="l4ph" type="tel" dir="ltr" autocomplete="tel"></label>${rl("ph",["رقم من أي دولة، من 7 لـ15 رقم"])}<button type="button" class="l4main" data-l4="savephone">حفظ ومتابعة</button><p role="status">${e(msg)}</p></div>`,
 auth:()=>{const f=(id,l,t,ac)=>`<label class="l4f">${l}<input id="${id}" type="${t}" autocomplete="${ac}" ${t=="text"?"":'dir="ltr"'}></label>`,tb=(v,l)=>`<button type="button" data-l4="mode" data-v="${v}" aria-pressed="${signup==!!+v}">${l}</button>`;
 return `<div class="l4auth"><h2>${signup?"اعمل حسابك":"أهلاً بيك تاني"}</h2><p class="l4sub">حساب واحد للسلة وملفاتك والشات</p><div class="l4tabs">${tb(1,"حساب جديد")}${tb(0,"تسجيل دخول")}</div>${signup?f("l4nm","الاسم","text","name"):""}${f("l4em","الإيميل","email","email")}${signup?rl("em",["فيه علامة @","بعدها دومين زي gmail.com","من غير مسافات"])+f("l4ph","رقم الموبايل","tel","tel")+rl("ph",["رقم من أي دولة، من 7 لـ15 رقم"]):""}${f("l4pw","كلمة السر","password",signup?"new-password":"current-password")}${signup?rl("pw",["8 حروف على الأقل","فيها حرف إنجليزي","فيها رقم"]):""}${signup?"":'<button type="button" class="l4link" data-l4="reset">نسيت كلمة السر؟</button>'}<button type="button" class="l4main" data-l4="email">${signup?"اعمل الحساب":"ادخل"}</button><p role="status">${e(msg)}</p><div class="l4or">أو</div><button type="button" class="l4alt" data-l4="google">المتابعة بحساب Google</button></div>`},
-rev:()=>`<header class="l4top"><b>شات LANSA</b><small>ممنوع الروابط والأرقام والإعلانات</small></header><div id="l4log"></div><p id="l4err" role="status"></p><div class="l4send"><div id="l4mode" hidden><span></span><button type="button" data-l4="unmode" aria-label="إلغاء">✕</button></div><div><textarea id="l4t" rows="1" dir="auto" maxlength="300" placeholder="اكتب رسالة" autocomplete="off" enterkeyhint="send"></textarea><button type="button" data-l4="send" aria-label="ابعت"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>`,
+rev:()=>`<header class="l4top"><b>شات LANSA</b><small>ممنوع الروابط والأرقام والإعلانات</small></header><div id="l4log"></div><p id="l4err" role="status"></p><div class="l4send"><div id="l4mode" hidden><span></span><button type="button" data-l4="unmode" aria-label="إلغاء">✕</button></div><div><textarea id="l4t" rows="1" dir="auto" maxlength="300" placeholder="اكتب رسالة" autocomplete="off" enterkeyhint="enter"></textarea><button type="button" data-l4="send" aria-label="ابعت"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>`,
 cart:()=>cartView(),
 mine:()=>box(`<i class="pava" aria-hidden="true">${e((U?.email||"?")[0].toUpperCase())}</i><h2>مشاريعي</h2><p dir="ltr">${e(U?.email)}</p>${waBtn("أهلاً، عايز أسأل عن طلبي. إيميلي: "+(U?.email||""))}${btn("out","تسجيل خروج")}`)+(err?box(e(err)):orders.map(o=>box(`<b>${e(o.items.map(x=>x.t).join("، "))}</b>${payBox(o)}${!o.paid&&!o.ref?`<button type="button" class="l4del" data-l4="delorder" data-v="${o.id}">${T("مسح الطلب")}</button>`:""}<p>${e(o.specs)}</p>`+((o.files||[]).filter(f=>/^https:\/\//.test(f.u)).map(f=>`<p><a href="${e(f.u)}" target="_blank" rel="noopener">${e(f.n)}</a></p>`).join("")||"<p>الملفات لسه متسلمتش.</p>"))).join("")||box(`<i class="pico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></svg></i><p>مفيش طلبات لسه.</p>`))
 };
@@ -575,8 +575,10 @@ if(a=="google")await Au.signInWithPopup(auth,new Au.GoogleAuthProvider());
 if(a=="email"){const m=val("l4em"),p=$("l4pw").value;if(signup){const n=val("l4nm");if(!n)throw{code:"اكتب اسمك"};if(!pass("em","l4em")||!pass("ph","l4ph")||!pass("pw","l4pw")){const s=$("l4view").querySelector("[role=status]");s.textContent=T("كمّل الشروط اللي لسه متعلّمتش.");s.animate([{translate:"-8px"},{translate:"8px"},{translate:"0"}],{duration:200,iterations:2});return}pending=val("l4ph");const c=await Au.createUserWithEmailAndPassword(auth,m,p);await Au.updateProfile(c.user,{displayName:n});await Au.sendEmailVerification(c.user);draw()}else await Au.signInWithEmailAndPassword(auth,m,p)}
 if(a=="reset"){await Au.sendPasswordResetEmail(auth,val("l4em"));msg="بعتنالك لينك على الإيميل.";draw()}
 if(a=="out"){await Au.signOut(auth);cart=[];save();tab="home";draw()}
-if(a=="send"){const t=val("l4t");if(!t)return;if(BAD.test(t)){$("l4err").textContent=T("الرسالة اترفضت: ممنوع روابط أو أرقام أو إيميلات أو إعلانات.");return}$("l4err").textContent="";const was=mode;$("l4t").value="";setMode(null);
-try{if(was?.type=="edit")await F.updateDoc(F.doc(db,"chat",was.m.id),{t:t.slice(0,300),ed:true});else{const d={n:name(),uid:U.uid,t:t.slice(0,300),at:F.serverTimestamp()};if(was)d.re=was.m.re||was.m.id;await F.addDoc(F.collection(db,"chat"),d)}}catch(x){if($("l4t")){setMode(was);$("l4t").value=t}throw x}}
+if(a=="send"){const t=val("l4t");if(!t)return;if(BAD.test(t)){$("l4err").textContent=T("الرسالة اترفضت: ممنوع روابط أو أرقام أو إيميلات أو إعلانات.");return}$("l4err").textContent="";const was=mode;$("l4t").value="";$("l4t").style.height="";setMode(null);
+const sb=document.querySelector('[data-l4="send"]'),t0=Date.now();sb?.classList.remove("sent");sb?.classList.add("busy");
+try{if(was?.type=="edit")await F.updateDoc(F.doc(db,"chat",was.m.id),{t:t.slice(0,300),ed:true});else{const d={n:name(),uid:U.uid,t:t.slice(0,300),at:F.serverTimestamp()};if(was)d.re=was.m.re||was.m.id;await F.addDoc(F.collection(db,"chat"),d)}}catch(x){if($("l4t")){setMode(was);$("l4t").value=t}sb?.classList.remove("busy");throw x}
+setTimeout(()=>{sb?.classList.remove("busy");sb?.classList.add("sent");setTimeout(()=>sb?.classList.remove("sent"),600)},Math.max(0,500-(Date.now()-t0)))}
 if(a=="order"){const specs=[["اسم الموقع",dr.name],["اللوجو",dr.img?"مرفوع":dr.logo],["نوع النشاط",dr.type],["الأقسام",dr.parts],["موقع عاجبه",dr.like],["الميعاد",dr.due],["لون الواجهة",dr.c1],["لون الزراير",dr.c2],["لون الخلفية",dr.bg],["الحواف",dr.shape],["الترتيب",dr.layout],["اللغات",dr.langs],["إضافات",dr.notes]].filter(x=>x[1].trim()).map(x=>x[0]+": "+x[1].trim()).join("\n").slice(0,3000);
 const pm=pays.find(x=>x.n==dr.method)||pays[0],direct=!!pm.i&&!isLink(pm.i)&&autoTotal({items:cart})>0;
 if(direct&&!dr.ref.trim()){msg=T("حوّل المقدم واكتب رقم العملية الأول.");draw();return}
@@ -584,7 +586,11 @@ b.disabled=true;
 const nr=F.doc(F.collection(db,"orders"));await F.setDoc(nr,{code:"LN-"+nr.id.slice(0,6).toUpperCase(),total:0,ref2:"",paid2:false,refund:"",uid:U.uid,name:name(),email:U.email||"",phone,items:cart.slice(0,20),specs,method:dr.method||pays[0].n,ref:dr.ref.trim().slice(0,100),paid:false,files:[],...(dr.img?{logo:dr.img}:{}),at:F.serverTimestamp()});cart=[];save();msg="";const site=dr.name.trim();dr=fresh();dr.done=true;dr.site=site;direct?draw():go("mine")}
 }catch(x){pending="";b.disabled=false;const t="⚠ "+T(x.code||"");if(tab=="auth"){const s=$("l4view").querySelector("[role=status]");s.textContent=t}else alert(t)}}
 addEventListener("click",ev=>{const b=ev.target.closest("[data-l4]");if(!b)return;ev.stopPropagation();ev.preventDefault();act(b.dataset.l4,b.dataset.v,b)},true);
-addEventListener("keydown",ev=>{if(ev.key=="Enter"&&!ev.shiftKey&&ev.target.id=="l4t"){ev.preventDefault();act("send","",ev.target)}});
+addEventListener("keydown",ev=>{if(ev.key=="Enter"&&(ev.ctrlKey||ev.metaKey)&&ev.target.id=="l4t"){ev.preventDefault();act("send","",ev.target)}});
+// send on first touch, keep the keyboard open
+const sendBtn=ev=>ev.target.closest?.('[data-l4="send"]');
+addEventListener("pointerdown",ev=>{const b=sendBtn(ev);if(!b||ev.button)return;ev.preventDefault();act("send","",b)},true);
+for(const n of ["touchstart","mousedown"])addEventListener(n,ev=>{if(sendBtn(ev))ev.preventDefault()},{capture:true,passive:false});
 function decorate(){document.querySelectorAll(".card .foot").forEach(f=>{if(f.querySelector(".l4add"))return;const t=f.closest(".card").querySelector("h3")?.textContent.trim();if(!t)return;
 const b=document.createElement("button");b.type="button";b.className="l4add";b.dataset.l4="add";b.dataset.t=t;b.setAttribute("aria-label","أضف للسلة");b.innerHTML=svg("cart");b.classList.toggle("in",cart.some(c=>c.t==t));f.append(b)})}
 new MutationObserver(decorate).observe($("app"),{childList:true,subtree:true});decorate();draw();
@@ -705,7 +711,7 @@ html .l4send>div:last-child{box-shadow:0 6px 24px #0000001f}
 html .l4send textarea{flex:1;min-width:0;width:100%;height:42px;min-height:0;margin:0;resize:none;border:0;outline:0!important;box-shadow:none!important;background:transparent;color:var(--fg);font:inherit;line-height:26px;padding:8px 14px}
 html:has(#l4t:focus) #l4bar{display:none}
 html:has(#l4t:focus) #l4view.chat{bottom:0}
-</style><script>addEventListener("pointerdown",e=>{if(e.target.closest?.('[data-l4="send"]')&&document.activeElement?.id=="l4t")e.preventDefault()},true)</script><style>
+</style><style>
 html #l4bar{border-top:0;border-radius:28px 28px 0 0;padding-top:10px;box-shadow:0 -6px 28px #0000001f}
 html #l4view.chat{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 html .l4send{padding-bottom:16px}
@@ -802,4 +808,15 @@ html .l4msg.me{align-self:flex-start;background:#3a3790;border-radius:24px}
 html .l4msg small{align-self:flex-end;font-size:11px;line-height:1.2;opacity:.6}
 html .l4msg.sub{max-width:72%;border-inline-start:3px solid var(--acc)}
 </style>
+<style>
+/* send animation + multiline */
+html .l4msg span{white-space:pre-wrap}
+html .l4send button[data-l4=send]{position:relative;overflow:hidden}
+html .l4send button.busy svg{opacity:0}
+html .l4send button.busy::after{content:"";position:absolute;inset:11px;border:2.5px solid #fff5;border-top-color:#fff;border-radius:50%;animation:l4spin .7s linear infinite}
+html .l4send button.sent svg{animation:l4fly .6s ease}
+@keyframes l4spin{to{rotate:360deg}}
+@keyframes l4fly{45%{translate:0 -36px;opacity:0}46%{translate:0 36px;opacity:0}}
+</style>
+<script>addEventListener("input",e=>{const t=e.target;if(t.id!="l4t")return;t.style.height="";t.style.setProperty("height",Math.min(t.scrollHeight,120)+"px","important")})</script>
 </body></html>
