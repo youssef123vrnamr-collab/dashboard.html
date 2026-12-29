@@ -502,7 +502,7 @@ const waBtn=t=>waNum?`<a class="l4wa" href="https://wa.me/${waNum}?text=${encode
 function bar(){$("l4bar").innerHTML=[["home","الرئيسية"],["rev","الشات"],["cart","السلة"],["mine","مشاريعي"]].map(([k,l])=>`<button type="button" data-l4="tab" data-v="${k}" ${k==tab?'aria-current="page"':""}><span class="ni">${svg(k)}${k=="cart"&&cart.length?`<i>${cart.length}</i>`:""}</span>${T(l)}</button>`).join("")}
 let mode=null;
 const mine=m=>m.uid?m.uid===U?.uid:m.n===name();
-const bubble=(m,sub)=>`<div class="l4msg${mine(m)?" me":""}${sub?" sub":""}" data-id="${e(m.id)}" tabindex="0">${mine(m)?"":`<b>${e(m.n)}</b>`}<span>${e(m.t)}</span><small>${m.ed?T("متعدلة")+" · ":""}${m.at?.toDate?m.at.toDate().toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"}):""}</small></div>`;
+const bubble=(m,sub)=>`<div class="l4msg${mine(m)?" me":""}${sub?" sub":""}" data-id="${e(m.id)}" data-u="${e(m.uid||"")}" data-l="${e((m.n||"?")[0].toUpperCase())}" tabindex="0"><b>${e(m.n)} <small>${m.ed?T("متعدلة")+" · ":""}${m.at?.toDate?m.at.toDate().toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"}):""}</small></b><span>${e(m.t)}</span></div>`;
 function paint(){const l=$("l4log");if(!l)return;const end=!l.children.length||l.scrollHeight-l.scrollTop-l.clientHeight<90,ids=new Set(list.map(m=>m.id));
 l.innerHTML=list.filter(m=>!m.re||!ids.has(m.re)).map(m=>bubble(m)+list.filter(c=>c.re===m.id).map(c=>bubble(c,1)).join("")).join("")||`<p class="l4note">${T(err||"ابدأ أول رسالة")}</p>`;if(end)l.scrollTop=l.scrollHeight;showPeople()}
 function setMode(v){mode=v;const h=$("l4mode");if(!h)return;h.hidden=!v;if(!v)return;const i=$("l4t");h.querySelector("span").textContent=v.type=="edit"?T("بتعدّل رسالتك"):T("رد على")+" "+v.m.n+": "+v.m.t.slice(0,40);if(v.type=="edit")i.value=v.m.t;i.focus()}
@@ -876,11 +876,14 @@ html body header.l4top::before{border-radius:50%;cursor:pointer}
 <script>(()=>{
 const d=document.getElementById("avd"),c=d.querySelector("canvas"),g=c.getContext("2d"),z=d.querySelector("[type=range]"),f=d.querySelector("[type=file]"),msg=d.querySelector("p"),save=d.querySelector("[data-a=save]"),root=document.documentElement;
 let user,K,img,x=0,y=0,last;
-const key=()=>"l4ava"+user.uid;
-const show=u=>{root.classList.toggle("has-ava",!!u);u?root.style.setProperty("--ava",`url("${u}")`):root.style.removeProperty("--ava")};
+const key=()=>"l4ava"+user.uid,ok=v=>/^(data:image\/jpeg;base64,[\w+\/=]+|https:\/\/lh\d\.googleusercontent\.com\/[\w\-\/=.]+)$/.test(v||""),pics={};
+const put=(el,v)=>{el.classList.toggle("pic",ok(v));ok(v)?el.style.setProperty("--p",`url("${v}")`):el.style.removeProperty("--p")};
+const all=()=>document.querySelectorAll(".l4msg[data-u]").forEach(async el=>{const id=el.dataset.u;if(!id||!K)return;pics[id]??=K.F.getDoc(K.F.doc(K.db,"avatars",id)).then(s=>s.data()?.img||"").catch(()=>"");put(el,await pics[id])});
+new MutationObserver(all).observe(document.body,{childList:true,subtree:true});
+const show=u=>{if(user){pics[user.uid]=Promise.resolve(u||"");all()}root.classList.toggle("has-ava",!!u);u?root.style.setProperty("--ava",`url("${u}")`):root.style.removeProperty("--ava")};
 const stored=()=>{try{return localStorage.getItem(key())}catch{return null}};
 window.l4ava=async(u,k)=>{user=u;K=k;if(d.open)d.close();if(!u)return show("");show(stored()||u.photoURL);
-try{const v=(await K.F.getDoc(K.F.doc(K.db,"avatars",u.uid))).data()?.img;if(user===u&&v?.startsWith("data:image/")){show(v);try{localStorage.setItem(key(),v)}catch{}}}catch{}};
+try{const v=(await K.F.getDoc(K.F.doc(K.db,"avatars",u.uid))).data()?.img;if(user===u&&v?.startsWith("data:image/")){show(v);try{localStorage.setItem(key(),v)}catch{}}else if(user===u&&!v&&ok(stored()||u.photoURL))await K.F.setDoc(K.F.doc(K.db,"avatars",u.uid),{img:stored()||u.photoURL})}catch{}};
 function paint(){g.clearRect(0,0,480,480);if(!img)return;const k=480/Math.min(img.width,img.height)*z.value,w=img.width*k,h=img.height*k;
 x=Math.max((480-w)/2,Math.min((w-480)/2,x));y=Math.max((480-h)/2,Math.min((h-480)/2,y));g.drawImage(img,(480-w)/2+x,(480-h)/2+y,w,h)}
 function open(){img=null;x=y=0;z.value=1;save.disabled=true;msg.textContent="";paint();
@@ -896,10 +899,18 @@ d.onclick=async e=>{const a=e.target.dataset?.a;if(!a)return;
 if(a=="pick")return f.click();if(a=="close")return d.close();
 const ref=K.F.doc(K.db,"avatars",user.uid);
 try{if(a=="save"){const o=document.createElement("canvas");o.width=o.height=192;o.getContext("2d").drawImage(c,0,0,192,192);const v=o.toDataURL("image/jpeg",.85);try{localStorage.setItem(key(),v)}catch{}show(v);await K.F.setDoc(ref,{img:v})}
-else{try{localStorage.removeItem(key())}catch{}show(user.photoURL);await K.F.deleteDoc(ref)}d.close()}
+else{try{localStorage.removeItem(key())}catch{}show(user.photoURL);await(ok(user.photoURL)?K.F.setDoc(ref,{img:user.photoURL}):K.F.deleteDoc(ref))}d.close()}
 catch{msg.textContent="اتغيرت على الجهاز ده بس، ومتحفظتش في حسابك"}};
 addEventListener("click",e=>{if(!user)return;const t=e.target;let hit=t.matches?.("#l4view .pava");
 if(t.matches?.("header.l4top")){const r=t.getBoundingClientRect();hit=(getComputedStyle(t).direction=="rtl"?r.right-e.clientX:e.clientX-r.left)<64}
 if(hit){e.preventDefault();e.stopPropagation();open()}},true);
 })();</script>
+<style>
+html #l4log .l4msg,html #l4log .l4msg.me{position:relative;align-self:stretch;max-width:100%;min-height:44px;padding:2px 0;padding-inline-start:52px;margin-top:10px;background:none;border:0;border-radius:0;box-shadow:none;color:var(--fg);gap:2px}
+html #l4log .l4msg.sub{margin-inline-start:36px;margin-top:4px}
+html #l4log .l4msg::before{content:attr(data-l);position:absolute;inset-inline-start:0;top:2px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#4f46e5;color:#fff;font-weight:700}
+html #l4log .l4msg.pic::before{content:"";background:var(--p) center/cover}
+html #l4log .l4msg b{line-height:1.4}
+html #l4log .l4msg b small{font-weight:400;margin-inline-start:6px}
+</style>
 </body></html>
