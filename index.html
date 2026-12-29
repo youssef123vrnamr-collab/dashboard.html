@@ -246,7 +246,7 @@ addEventListener("click",openCard);addEventListener("keydown",e=>{if(e.key==="En
 addEventListener("scroll",()=>{const h=document.querySelector("header");if(scrollY>220)h.classList.add("mini");else if(scrollY<40)h.classList.remove("mini")},{passive:true});
 // الشريطين: يستخبوا وإنت نازل ويظهروا وإنت طالع
 const lastY=new WeakMap();
-function hideBars(v){document.querySelector("header").classList.toggle("away",v);document.getElementById("l4bar")?.classList.toggle("away",v)}
+function hideBars(v){if(document.querySelector("#l4view.chat:not([hidden])"))v=false;document.querySelector("header").classList.toggle("away",v);document.getElementById("l4bar")?.classList.toggle("away",v)}
 document.addEventListener("scroll",e=>{const t=e.target===document?document.scrollingElement:e.target;
 if(t!==document.scrollingElement&&!(t.id==="page"||(t.id==="l4view"&&!t.classList.contains("chat"))))return;
 const y=Math.max(0,Math.min(t.scrollTop,t.scrollHeight-t.clientHeight)),d=y-(lastY.get(t)||0);
@@ -740,4 +740,50 @@ html .l4top::before{display:grid;content:"L";grid-row:span 2}
 html .l4top::before{background:var(--fg);color:var(--bg)}
 @keyframes l4fade{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){#l4view .l4box{animation:none!important}}
-</style></body></html>
+</style><style>html:has(#l4view.chat:not([hidden])),html:has(#l4view.chat:not([hidden])) body{overflow:hidden}html:has(#l4view.chat:not([hidden])) #l4bar{transform:none}#l4log{overscroll-behavior:contain}</style><style>html,body,#page,#l4view,#l4log{overscroll-behavior-y:none!important}#l4log{min-height:0;overflow-y:auto!important;touch-action:pan-y}</style>
+<script>
+(()=>{
+let x,y,box,els=[],edge=0,start=0;
+const doc=()=>document.scrollingElement;
+function scroller(t){
+  for(;t&&t!==document.body&&t!==doc();t=t.parentElement){
+    if(t.id==="l4log"||(t.scrollHeight>t.clientHeight+1&&/auto|scroll/.test(getComputedStyle(t).overflowY)))return t;
+    if(t.id==="l4view")return t.classList.contains("chat")?null:t;
+  }
+  return doc();
+}
+function release(){
+  for(const e of els){e.style.transition="transform .35s cubic-bezier(.2,.8,.3,1)";e.style.transform="";
+    setTimeout(()=>{if(!edge){e.style.transition="";e.style.transformOrigin=""}},360)}
+  els=[];edge=0;
+}
+addEventListener("touchstart",e=>{
+  release();
+  const t=e.target;
+  box=e.touches.length>1||t.closest("input,textarea,select,canvas,iframe,#l4bar")?null:scroller(t);
+  x=e.touches[0].clientX;y=e.touches[0].clientY;
+},{passive:true,capture:true});
+addEventListener("touchmove",e=>{
+  if(!box||e.touches.length>1)return;
+  const cx=e.touches[0].clientX,cy=e.touches[0].clientY,dy=cy-y;
+  if(!edge){
+    if(Math.abs(cx-x)>Math.abs(dy))return;
+    const top=box.scrollTop<=0,bottom=box.scrollTop+box.clientHeight>=box.scrollHeight-1;
+    const dir=top&&dy>0?1:bottom&&dy<0?-1:0;
+    if(!dir){start=cy;return}
+    edge=dir;start=cy;
+    els=box===doc()?[...document.body.children].filter(c=>c.offsetHeight&&!/fixed|sticky/.test(getComputedStyle(c).position)):[box];
+    const at=box===doc()?(dir>0?0:innerHeight):null;
+    for(const el of els){const r=el.getBoundingClientRect();
+      el.style.transition="none";
+      el.style.transformOrigin="50% "+(at===null?(dir>0?"0":"100%"):(at-r.top)+"px")}
+  }
+  const pull=Math.max(0,(cy-start)*edge);
+  const s=1+.08*(1-Math.exp(-pull/250));
+  for(const el of els)el.style.transform="scaleY("+s+")";
+},{passive:true,capture:true});
+addEventListener("touchend",release,{capture:true});
+addEventListener("touchcancel",release,{capture:true});
+})();
+</script>
+</body></html>
