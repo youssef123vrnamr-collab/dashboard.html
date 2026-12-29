@@ -779,8 +779,21 @@ addEventListener("touchmove",e=>{
       el.style.transformOrigin="50% "+(at===null?(dir>0?"0":"100%"):(at-r.top)+"px")}
   }
   const pull=Math.max(0,(cy-start)*edge);
-  const s=1+.08*(1-Math.exp(-pull/250));
+  const s=1+.025*(1-Math.exp(-pull/200));
   for(const el of els)el.style.transform="scaleY("+s+")";
+},{passive:true,capture:true});
+let down=false;const last=new WeakMap();
+addEventListener("touchstart",()=>down=true,{passive:true,capture:true});
+for(const n of ["touchend","touchcancel"])addEventListener(n,()=>down=false,{capture:true});
+addEventListener("scroll",e=>{
+  const b=e.target===document?doc():e.target,p=b.scrollTop,d=p-(last.get(b)??p);last.set(b,p);
+  if(down||Math.abs(d)<8)return;
+  const dir=d<0&&p<=0?1:d>0&&p+b.clientHeight>=b.scrollHeight-1?-1:0;
+  if(!dir)return;
+  const list=b===doc()?[...document.body.children].filter(c=>c.offsetHeight&&!/fixed|sticky/.test(getComputedStyle(c).position)):[b];
+  for(const el of list){const r=el.getBoundingClientRect();
+    const o="50% "+(b===doc()?(dir>0?0:innerHeight)-r.top+"px":dir>0?"0":"100%");
+    el.animate([{transform:"none",transformOrigin:o},{transform:"scaleY(1.015)",transformOrigin:o},{transform:"none",transformOrigin:o}],{duration:350,easing:"ease-out"})}
 },{passive:true,capture:true});
 addEventListener("touchend",release,{capture:true});
 addEventListener("touchcancel",release,{capture:true});
