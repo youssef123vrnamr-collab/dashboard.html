@@ -795,4 +795,12 @@ addEventListener("scroll",e=>{
 },{passive:true,capture:true});
 })();
 </script>
+<style>
+/* chat bubbles */
+html .l4msg{max-width:min(78%,420px);padding:10px 14px;gap:6px;border-radius:16px;background:#1c192b;border:1px solid #a78bfa2e;color:#ece9f5;box-shadow:none;align-self:flex-end}
+html .l4msg.me{align-self:flex-start;background:#2a2147;border-color:#a78bfa55;border-start-start-radius:6px}
+html .l4msg:not(.me){border-start-end-radius:6px}
+html .l4msg small{align-self:flex-end;font-size:11px;line-height:1;opacity:.55}
+html .l4msg.sub{max-width:72%;border-inline-start:3px solid var(--acc)}
+</style>
 </body></html>
