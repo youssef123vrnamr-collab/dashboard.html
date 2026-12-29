@@ -462,7 +462,7 @@ verify:()=>`<div class="l4auth"><h2>فعّل إيميلك</h2><p class="l4sub">�
 phone:()=>`<div class="l4auth"><h2>رقم موبايلك</h2><p class="l4sub">عشان نتواصل معاك لو فيه استفسار عن طلبك</p><label class="l4f">رقم الموبايل<input id="l4ph" type="tel" dir="ltr" autocomplete="tel"></label>${rl("ph",["رقم من أي دولة، من 7 لـ15 رقم"])}<button type="button" class="l4main" data-l4="savephone">حفظ ومتابعة</button><p role="status">${e(msg)}</p></div>`,
 auth:()=>{const f=(id,l,t,ac)=>`<label class="l4f">${l}<input id="${id}" type="${t}" autocomplete="${ac}" ${t=="text"?"":'dir="ltr"'}></label>`,tb=(v,l)=>`<button type="button" data-l4="mode" data-v="${v}" aria-pressed="${signup==!!+v}">${l}</button>`;
 return `<div class="l4auth"><h2>${signup?"اعمل حسابك":"أهلاً بيك تاني"}</h2><p class="l4sub">حساب واحد للسلة وملفاتك والشات</p><div class="l4tabs">${tb(1,"حساب جديد")}${tb(0,"تسجيل دخول")}</div>${signup?f("l4nm","الاسم","text","name"):""}${f("l4em","الإيميل","email","email")}${signup?rl("em",["فيه علامة @","بعدها دومين زي gmail.com","من غير مسافات"])+f("l4ph","رقم الموبايل","tel","tel")+rl("ph",["رقم من أي دولة، من 7 لـ15 رقم"]):""}${f("l4pw","كلمة السر","password",signup?"new-password":"current-password")}${signup?rl("pw",["8 حروف على الأقل","فيها حرف إنجليزي","فيها رقم"]):""}${signup?"":'<button type="button" class="l4link" data-l4="reset">نسيت كلمة السر؟</button>'}<button type="button" class="l4main" data-l4="email">${signup?"اعمل الحساب":"ادخل"}</button><p role="status">${e(msg)}</p><div class="l4or">أو</div><button type="button" class="l4alt" data-l4="google">المتابعة بحساب Google</button></div>`},
-rev:()=>`<header class="l4top"><b>شات LANSA</b><small>ممنوع الروابط والأرقام والإعلانات</small><em id="l4on" data-raw hidden></em></header><div id="l4log"></div><p id="l4err" role="status"></p><div id="l4typing" data-raw hidden role="status" aria-label="في حد بيكتب"><canvas></canvas></div><div class="l4send"><div id="l4mode" hidden><span></span><button type="button" data-l4="unmode" aria-label="إلغاء">✕</button></div><div><textarea id="l4t" rows="1" dir="auto" maxlength="300" placeholder="اكتب رسالة" autocomplete="off" enterkeyhint="enter"></textarea><button type="button" data-l4="send" aria-label="ابعت"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>`,
+rev:()=>`<header class="l4top"><b>شات LANSA</b><small>ممنوع الروابط والأرقام والإعلانات</small><em id="l4on" data-raw hidden></em></header><div id="l4log"></div><p id="l4err" role="status"></p><div id="l4typing" data-raw hidden role="status" aria-label="في حد بيكتب"><i></i><i></i><i></i></div><div class="l4send"><div id="l4mode" hidden><span></span><button type="button" data-l4="unmode" aria-label="إلغاء">✕</button></div><div><textarea id="l4t" rows="1" dir="auto" maxlength="300" placeholder="اكتب رسالة" autocomplete="off" enterkeyhint="enter"></textarea><button type="button" data-l4="send" aria-label="ابعت"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>`,
 cart:()=>cartView(),
 mine:()=>box(`<i class="pava" aria-hidden="true">${e((U?.email||"?")[0].toUpperCase())}</i><h2>مشاريعي</h2><p dir="ltr">${e(U?.email)}</p>${waBtn("أهلاً، عايز أسأل عن طلبي. إيميلي: "+(U?.email||""))}${btn("out","تسجيل خروج")}`)+(err?box(e(err)):orders.map(o=>box(`<b>${e(o.items.map(x=>x.t).join("، "))}</b>${payBox(o)}${!o.paid&&!o.ref?`<button type="button" class="l4del" data-l4="delorder" data-v="${o.id}">${T("مسح الطلب")}</button>`:""}<p>${e(o.specs)}</p>`+((o.files||[]).filter(f=>/^https:\/\//.test(f.u)).map(f=>`<p><a href="${e(f.u)}" target="_blank" rel="noopener">${e(f.n)}</a></p>`).join("")||"<p>الملفات لسه متسلمتش.</p>"))).join("")||box(`<i class="pico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></svg></i><p>مفيش طلبات لسه.</p>`))
 };
@@ -923,26 +923,6 @@ html #l4log .l4msg.pic::before{content:"";background:var(--p) center/cover}
 html #l4log .l4msg b{line-height:1.4}
 html #l4log .l4msg b small{font-weight:400;margin-inline-start:6px}
 </style>
-<style>
-html #l4typing:not([hidden]){display:block;width:132px;height:48px;padding:0;margin:0 14px 2px;border:0;background:none;box-shadow:none;animation:l4ink .3s ease}
-html #l4typing canvas{display:block;width:132px;height:48px}
-@keyframes l4ink{from{opacity:0}to{opacity:1}}
-</style>
-<script>
-/* الحبر الحي: نقط بتتجمع في حرف عشوائي وتتفك، من غير ما تكشف مين بيكتب */
-(()=>{const W=132,H=48,N=110,L="سعمهوكصطقنحى";let run=0;
-function shape(ch){const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d",{willReadFrequently:true});g.font="bold 40px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(ch,W/2,H/2-3);const d=g.getImageData(0,0,W,H).data,a=[];for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2)if(d[(y*W+x)*4+3]>128)a.push([x,y]);return a.sort(()=>Math.random()-.5)}
-addEventListener("animationstart",ev=>{if(ev.animationName!="l4ink")return;const box=ev.target,cv=box.querySelector("canvas");if(!cv)return;const id=++run,k=devicePixelRatio||1,g=cv.getContext("2d");cv.width=W*k;cv.height=H*k;g.scale(k,k);
-const P=Array.from({length:N},(_,i)=>({x:(i%22)*6+3,y:Math.floor(i/22)*9+6,vx:0,vy:0}));let to=[],next=0,born=0,last="";
-const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
-function frame(t){if(id!=run||box.hidden||!box.isConnected)return;
-if(t>next){let ch;do ch=L[Math.random()*L.length|0];while(ch==last);last=ch;to=shape(ch);born=t;next=t+1100}
-const loose=!still&&t-born>750;g.clearRect(0,0,W,H);
-P.forEach((p,i)=>{const q=to[i%to.length]||[W/2,H/2];if(loose){p.vx+=(Math.random()-.5)*.9+Math.sin(p.y/7+t/200)*.15;p.vy+=(Math.random()-.5)*.7}else{p.vx+=(q[0]-p.x)*.035;p.vy+=(q[1]-p.y)*.035}
-p.vx*=.82;p.vy*=.82;p.x+=p.vx;p.y+=p.vy;const v=Math.min(1,Math.hypot(p.vx,p.vy)/3);g.fillStyle=`hsl(${245-75*v} 85% ${62+10*v}%)`;g.beginPath();g.arc(p.x,p.y,1.35+v*.5,0,7);g.fill()});
-requestAnimationFrame(frame)}
-requestAnimationFrame(frame)},true)})();
-</script>
 </body></html>
 <script>
 /* رجوع الشريط السفلي بعد الخلفية أو قفل الكيبورد */
@@ -953,3 +933,15 @@ addEventListener("pageshow",()=>{drop();show()});
 let h=window.visualViewport?.height||0;
 window.visualViewport?.addEventListener("resize",()=>{const n=visualViewport.height;if(n-h>120){drop();show()}h=n})})();
 </script>
+<style>
+/* الرسالة الشبح */
+html #l4typing:not([hidden]){display:flex;flex-direction:column;align-items:flex-start;gap:7px;direction:rtl;width:150px;box-sizing:border-box;margin:0 14px 6px;padding:13px 16px;border:1px solid #818cf855;border-radius:22px;background:#4f46e514;box-shadow:0 0 18px #4f46e533;animation:l4ghost .3s ease}
+html #l4typing i{display:block;height:6px;width:0;border-radius:9px;background:linear-gradient(to left,#818cf866,#818cf8 70%,#5eead4);animation:l4w1 2.4s ease-in-out infinite}
+html #l4typing i:nth-child(2){animation-name:l4w2}
+html #l4typing i:nth-child(3){animation-name:l4w3}
+@keyframes l4ghost{from{opacity:0;transform:translateY(8px) scale(.9)}}
+@keyframes l4w1{0%{width:0;opacity:1}30%,85%{width:100%;opacity:1}100%{width:100%;opacity:0}}
+@keyframes l4w2{0%,30%{width:0;opacity:1}58%,85%{width:78%;opacity:1}100%{width:78%;opacity:0}}
+@keyframes l4w3{0%,58%{width:0;opacity:1}85%{width:48%;opacity:1}100%{width:48%;opacity:0}}
+@media (prefers-reduced-motion:reduce){html #l4typing i{animation:none;width:70%}}
+</style>
