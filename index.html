@@ -562,7 +562,7 @@ addEventListener("input",ev=>{if(ev.target.id=="l4t")setTyping(!!ev.target.value
 function listen(){stop.forEach(f=>f());stop=[];people=[];list=[];orders=[];err="";if(!U||!U.emailVerified)return;const{F,db}=K,fail=()=>{err="يلزم إضافة قواعد Firestore.";draw()};
 beat();
 stop.push(F.onSnapshot(F.query(F.collection(db,"presence"),F.orderBy("at","desc"),F.limit(100)),s=>{people=s.docs.map(d=>{const x=d.data({serverTimestamps:"estimate"});return{id:d.id,n:x.n,ty:x.ty,at:x.at?.toMillis?.()||0}});showPeople()},x=>{people=[];showPeople();presErr("قراءة",x)}));
-stop.push(F.onSnapshot(F.query(F.collection(db,"chat"),F.orderBy("at","desc"),F.limit(50)),s=>{list=s.docs.map(d=>({id:d.id,...d.data()})).reverse();paint()},fail),
+stop.push(F.onSnapshot(F.query(F.collection(db,"chat"),F.orderBy("at","desc"),F.limit(50)),s=>{list=s.docs.map(d=>({id:d.id,...d.data()})).reverse();paint();window.l4unread?.(list,U.uid)},fail),
 F.onSnapshot(F.query(F.collection(db,"orders"),F.where("uid","==",U.uid)),s=>{orders=s.docs.map(d=>({id:d.id,...d.data()}));if(tab=="mine")draw()},fail))}
 const ready=(async()=>{const u="https://www.gstatic.com/firebasejs/10.12.0/firebase-";const[A,Au,F]=await Promise.all(["app.js","auth.js","firestore.js"].map(x=>import(u+x)));
 const app=A.initializeApp({ apiKey: "AIzaSyD0U4-1wp4xGI9GSS52UH-y4gV7JNGjRH4", authDomain: "dashboard-html-56ef3.firebaseapp.com", projectId: "dashboard-html-56ef3", storageBucket: "dashboard-html-56ef3.firebasestorage.app", messagingSenderId: "195526467625", appId: "1:195526467625:web:750ca56f49b2719e107c38" },"l4"),auth=Au.getAuth(app),db=F.getFirestore(app);K={Au,F,auth,db};
@@ -990,6 +990,29 @@ new ResizeObserver(()=>{h=l.clientHeight;if(stick)l.scrollTop=l.scrollHeight}).o
 new MutationObserver(hook).observe(document.body,{childList:true,subtree:true});hook();
 addEventListener("focusin",e=>{if(e.target.id==="l4t")setTimeout(()=>{const l=document.getElementById("l4log");if(l)l.scrollTop=l.scrollHeight},350)})}
 </script>
+<script>
+{const d=document.documentElement;let K="chatSeen",last=[],me="";
+const get=()=>{try{return +localStorage.getItem(K)||0}catch{return 0}},put=v=>{try{localStorage.setItem(K,v)}catch{}};
+const at=m=>m.at?.toMillis?.()||0,inChat=()=>!document.hidden&&!!document.querySelector("#l4view.chat:not([hidden]) #l4log");
+const show=()=>{if(inChat()||!get())put(Math.max(get(),...last.map(at),get()?0:Date.now()));const n=last.filter(m=>m.uid!==me&&at(m)>get()).length;
+if(n){d.dataset.unread=n;d.style.setProperty("--unread",`"${n>9?"9+":n}"`)}else delete d.dataset.unread;
+navigator[n?"setAppBadge":"clearAppBadge"]?.(n||undefined)?.catch(()=>{})};
+window.l4unread=(l,u)=>{last=l;me=u;show()};document.addEventListener("visibilitychange",show);
+const L={"ar": ["الخصوصية والشروط", "إغلاق", ["ما نجمعه: الاسم والبريد الإلكتروني وصورة الحساب ورقم الهاتف، والرسائل، وتفاصيل الطلبات ورقم عملية التحويل.", "لماذا: لإنشاء حسابك وتنفيذ طلبك والتواصل معك.", "أين تُحفظ: على خدمات Google Firebase، والموقع مستضاف على Vercel.", "المحادثة عامة ويراها المستخدمون، ويُمنع فيها نشر الروابط والأرقام والإعلانات.", "الطلبات: يُدفع مقدم ثم الباقي، ويمكنك تقديم طلب استرداد من «مشاريعي» ونراجعه.", "لطلب تعديل بياناتك أو حذفها تواصل معنا."]], "en": ["Privacy & Terms", "Close", ["What we collect: name, email, account photo, phone number, messages, order details and transfer reference.", "Why: to create your account, deliver your order and contact you.", "Where: stored in Google Firebase; the site is hosted on Vercel.", "The chat is public to users. Links, numbers and ads are not allowed.", "Orders: a deposit, then the balance. You can request a refund from “My projects” and we will review it.", "Contact us to correct or delete your data."]], "zh": ["隐私与条款", "关闭", ["收集内容：姓名、邮箱、头像、电话、消息、订单详情和转账编号。", "用途：创建账户、完成订单并与您联系。", "存储：Google Firebase；网站托管于 Vercel。", "聊天对用户公开，禁止发布链接、号码和广告。", "订单：先付定金，再付余款。可在“我的项目”中申请退款，我们会审核。", "如需更正或删除数据，请联系我们。"]], "hi": ["गोपनीयता और शर्तें", "बंद करें", ["हम लेते हैं: नाम, ईमेल, खाता चित्र, फ़ोन, संदेश, ऑर्डर विवरण और लेन-देन संख्या।", "उद्देश्य: खाता बनाना, ऑर्डर पूरा करना और संपर्क करना।", "संग्रह: Google Firebase; साइट Vercel पर है।", "चैट उपयोगकर्ताओं को दिखती है। लिंक, नंबर और विज्ञापन मना हैं।", "ऑर्डर: पहले अग्रिम, फिर शेष। “मेरे प्रोजेक्ट” से रिफ़ंड माँग सकते हैं, हम जाँच करेंगे।", "डेटा सुधारने या हटाने के लिए संपर्क करें।"]], "es": ["Privacidad y términos", "Cerrar", ["Recogemos: nombre, correo, foto, teléfono, mensajes, pedidos y número de transferencia.", "Para: crear tu cuenta, entregar tu pedido y contactarte.", "Dónde: Google Firebase; el sitio está en Vercel.", "El chat es visible para los usuarios. Prohibidos enlaces, números y anuncios.", "Pedidos: un anticipo y luego el resto. Puedes pedir reembolso en «Mis proyectos» y lo revisaremos.", "Contáctanos para corregir o borrar tus datos."]]},cur=()=>L[d.lang.slice(0,2)]||L.ar;
+const open=()=>{const t=cur(),x=document.createElement("dialog");x.id="l4legal";x.dataset.l=1;x.dir=d.lang.startsWith("ar")?"rtl":"ltr";x.innerHTML=`<h3>${t[0]}</h3>${t[2].map(p=>`<p>${p}</p>`).join("")}<button>${t[1]}</button>`;document.body.append(x);x.querySelector("button").onclick=()=>x.close();x.onclose=()=>x.remove();x.showModal()};
+const link=()=>{const v=document.getElementById("l4view");if(inChat()){if(d.dataset.unread)show();return}
+if(!v||v.hidden||v.classList.contains("chat")||v.querySelector(".l4lg")||!v.firstElementChild)return;const b=document.createElement("button");b.type="button";b.className="l4lg";b.dataset.l=1;b.textContent=cur()[0];b.onclick=open;v.append(b)};
+new MutationObserver(link).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class","hidden"]});
+new MutationObserver(()=>{document.querySelectorAll(".l4lg").forEach(b=>b.textContent=cur()[0])}).observe(d,{attributeFilter:["lang"]})}
+</script>
+<style>
+html[data-unread] #l4bar>:nth-child(2){position:relative}
+html[data-unread] #l4bar>:nth-child(2)::after{content:var(--unread);position:absolute;top:2px;left:calc(50% + 8px);min-width:18px;height:18px;border-radius:9px;background:#e11d48;color:#fff;font:700 11px/18px sans-serif;text-align:center}
+.l4lg{display:block;margin:16px auto;background:none;border:0;color:var(--mute);text-decoration:underline;font:inherit;font-size:.85rem;cursor:pointer}
+#l4legal{max-width:min(520px,92vw);max-height:80vh;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--fg);padding:18px;line-height:1.8}
+#l4legal::backdrop{background:#0009}
+#l4legal button{display:block;width:100%;padding:12px;border:0;border-radius:12px;background:#4f46e5;color:#fff;font:inherit}
+</style>
 </body></html>
 <script>
 /* رجوع الشريط السفلي بعد الخلفية أو قفل الكيبورد */
