@@ -1000,7 +1000,7 @@ navigator[n?"setAppBadge":"clearAppBadge"]?.(n||undefined)?.catch(()=>{})};
 window.l4unread=(l,u)=>{last=l;me=u;show()};document.addEventListener("visibilitychange",show);
 const L={"ar": ["الخصوصية والشروط", "رجوع", ["ما نجمعه: الاسم والبريد الإلكتروني وصورة الحساب ورقم الهاتف، والرسائل، وتفاصيل الطلبات ورقم عملية التحويل.", "لماذا: لإنشاء حسابك وتنفيذ طلبك والتواصل معك.", "أين تُحفظ: على خدمات Google Firebase، والموقع مستضاف على Vercel.", "المحادثة عامة ويراها المستخدمون، ويُمنع فيها نشر الروابط والأرقام والإعلانات.", "الطلبات: يُدفع مقدم ثم الباقي، ويمكنك تقديم طلب استرداد من «مشاريعي» ونراجعه.", "لطلب تعديل بياناتك أو حذفها تواصل معنا."]], "en": ["Privacy & Terms", "Back", ["What we collect: name, email, account photo, phone number, messages, order details and transfer reference.", "Why: to create your account, deliver your order and contact you.", "Where: stored in Google Firebase; the site is hosted on Vercel.", "The chat is public to users. Links, numbers and ads are not allowed.", "Orders: a deposit, then the balance. You can request a refund from “My projects” and we will review it.", "Contact us to correct or delete your data."]], "zh": ["隐私与条款", "返回", ["收集内容：姓名、邮箱、头像、电话、消息、订单详情和转账编号。", "用途：创建账户、完成订单并与您联系。", "存储：Google Firebase；网站托管于 Vercel。", "聊天对用户公开，禁止发布链接、号码和广告。", "订单：先付定金，再付余款。可在“我的项目”中申请退款，我们会审核。", "如需更正或删除数据，请联系我们。"]], "hi": ["गोपनीयता और शर्तें", "वापस", ["हम लेते हैं: नाम, ईमेल, खाता चित्र, फ़ोन, संदेश, ऑर्डर विवरण और लेन-देन संख्या।", "उद्देश्य: खाता बनाना, ऑर्डर पूरा करना और संपर्क करना।", "संग्रह: Google Firebase; साइट Vercel पर है।", "चैट उपयोगकर्ताओं को दिखती है। लिंक, नंबर और विज्ञापन मना हैं।", "ऑर्डर: पहले अग्रिम, फिर शेष। “मेरे प्रोजेक्ट” से रिफ़ंड माँग सकते हैं, हम जाँच करेंगे।", "डेटा सुधारने या हटाने के लिए संपर्क करें।"]], "es": ["Privacidad y términos", "Volver", ["Recogemos: nombre, correo, foto, teléfono, mensajes, pedidos y número de transferencia.", "Para: crear tu cuenta, entregar tu pedido y contactarte.", "Dónde: Google Firebase; el sitio está en Vercel.", "El chat es visible para los usuarios. Prohibidos enlaces, números y anuncios.", "Pedidos: un anticipo y luego el resto. Puedes pedir reembolso en «Mis proyectos» y lo revisaremos.", "Contáctanos para corregir o borrar tus datos."]]},cur=()=>L[d.lang.slice(0,2)]||L.ar;
 const open=()=>{document.getElementById("l4legal")?.remove();const t=cur(),bar=document.getElementById("l4bar"),x=document.createElement("section");x.id="l4legal";x.dataset.l=1;x.dir=d.lang.startsWith("ar")?"rtl":"ltr";
-x.innerHTML=`<div><button type="button">${x.dir=="rtl"?"→":"←"} ${t[1]}</button><h2>${t[0]}</h2>${t[2].map(p=>`<p>${p}</p>`).join("")}</div>`;
+x.innerHTML=`<div><header><button type="button" aria-label="${t[1]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${x.dir=="rtl"?"M9 5l7 7-7 7":"M15 5l-7 7 7 7"}"/></svg></button><h2>${t[0]}</h2></header>${t[2].map(p=>`<p>${p}</p>`).join("")}</div>`;
 x.style.zIndex=(parseInt(getComputedStyle(bar).zIndex)||1000)-1;if(innerWidth<900)x.style.bottom=bar.offsetHeight+"px";
 document.body.append(x);const shut=()=>{x.remove();bar.removeEventListener("click",shut)};x.querySelector("button").onclick=shut;bar.addEventListener("click",shut)};
 const link=()=>{const v=document.getElementById("l4view");if(inChat()){if(d.dataset.unread)show();return}
@@ -1018,6 +1018,15 @@ html[data-unread] #l4bar>:nth-child(2)::after{content:var(--unread);position:abs
 #l4legal p{margin:0 0 12px;padding:14px 16px;border:1px solid var(--line);border-radius:16px}
 #l4legal button{background:none;border:0;padding:8px 0;color:var(--mute);font:inherit;cursor:pointer}
 @media (min-width:900px){#l4legal{padding-top:88px}}
+</style>
+<style>
+html #l4legal{padding-top:0}
+#l4legal header{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;margin:0 -18px 16px;padding:12px 18px;background:var(--bg);border-bottom:1px solid var(--line)}
+#l4legal header h2{margin:0;font-size:1.15rem}
+html #l4legal header button{width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%;background:#8881;border:1px solid var(--line);color:var(--fg);transition:transform .12s,background .12s}
+html #l4legal header button:active{transform:scale(.92);background:#8883}
+#l4legal header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:900px){html #l4legal{padding-top:76px}}
 </style>
 </body></html>
 <script>
