@@ -560,15 +560,15 @@ addEventListener("visibilitychange",()=>document.hidden?leave():beat());
 addEventListener("pagehide",leave);
 addEventListener("input",ev=>{if(ev.target.id=="l4t")setTyping(!!ev.target.value.trim())});
 /* رسائل الشات تُحذف بعد 24 ساعة */
-const DAY=864e5,fresh=m=>!m.at?.toMillis||Date.now()-m.at.toMillis()<DAY;
+const CHAT_TTL=864e5,chatFresh=m=>!m.at?.toMillis||Date.now()-m.at.toMillis()<CHAT_TTL;
 async function purge(){if(!U?.emailVerified||!K)return;const{F,db}=K;
-if(list.some(m=>!fresh(m))){list=list.filter(fresh);paint()}
-try{const q=F.query(F.collection(db,"chat"),F.where("at","<",new Date(Date.now()-DAY-3e5)),F.limit(100)),r=await F.getDocs(q);await Promise.allSettled(r.docs.map(d=>F.deleteDoc(d.ref)))}catch(x){console.warn("purge",x.code||x.message)}}
+if(list.some(m=>!chatFresh(m))){list=list.filter(chatFresh);paint()}
+try{const q=F.query(F.collection(db,"chat"),F.where("at","<",new Date(Date.now()-CHAT_TTL-3e5)),F.limit(100)),r=await F.getDocs(q);await Promise.allSettled(r.docs.map(d=>F.deleteDoc(d.ref)))}catch(x){console.warn("purge",x.code||x.message)}}
 setInterval(purge,6e4*5);
 function listen(){stop.forEach(f=>f());stop=[];people=[];list=[];orders=[];err="";if(!U||!U.emailVerified)return;const{F,db}=K,fail=()=>{err="يلزم إضافة قواعد Firestore.";draw()};
 beat();purge();
 stop.push(F.onSnapshot(F.query(F.collection(db,"presence"),F.orderBy("at","desc"),F.limit(100)),s=>{people=s.docs.map(d=>{const x=d.data({serverTimestamps:"estimate"});return{id:d.id,n:x.n,ty:x.ty,at:x.at?.toMillis?.()||0}});showPeople()},x=>{people=[];showPeople();presErr("قراءة",x)}));
-stop.push(F.onSnapshot(F.query(F.collection(db,"chat"),F.orderBy("at","desc"),F.limit(50)),s=>{list=s.docs.map(d=>({id:d.id,...d.data()})).reverse().filter(fresh);paint();window.l4unread?.(list,U.uid)},fail),
+stop.push(F.onSnapshot(F.query(F.collection(db,"chat"),F.orderBy("at","desc"),F.limit(50)),s=>{list=s.docs.map(d=>({id:d.id,...d.data()})).reverse().filter(chatFresh);paint();window.l4unread?.(list,U.uid)},fail),
 F.onSnapshot(F.query(F.collection(db,"orders"),F.where("uid","==",U.uid)),s=>{orders=s.docs.map(d=>({id:d.id,...d.data()}));if(tab=="mine")draw()},fail))}
 const ready=(async()=>{const u="https://www.gstatic.com/firebasejs/10.12.0/firebase-";const[A,Au,F]=await Promise.all(["app.js","auth.js","firestore.js"].map(x=>import(u+x)));
 const app=A.initializeApp({ apiKey: "AIzaSyD0U4-1wp4xGI9GSS52UH-y4gV7JNGjRH4", authDomain: "dashboard-html-56ef3.firebaseapp.com", projectId: "dashboard-html-56ef3", storageBucket: "dashboard-html-56ef3.firebasestorage.app", messagingSenderId: "195526467625", appId: "1:195526467625:web:750ca56f49b2719e107c38" },"l4"),auth=Au.getAuth(app),db=F.getFirestore(app);K={Au,F,auth,db};
