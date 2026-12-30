@@ -1076,6 +1076,12 @@ html body .btn,html body .l4add,html body .l4main,html body .l4alt,html body .l4
 html body #app .card,html body section.contact,html body .tile,html body .l4box,html body #l4view .l4box,html body .l4item,html body .l4desc,html body .l4tabs,html body #l4sheet,html body #l4legal p,html body #langs{border-radius:12px!important}
 html body header,html body #l4bar,html body:has(#l4view) #l4bar,html[data-scrolled] body:has(#l4view[hidden]) #l4bar,html body #l4legal header{border-radius:0!important}
 </style>
+<style>/* العنصر المختار: لون فقط من غير خلفية ولا توهج */
+html body #l4bar>*,html body #l4bar i,html body #l4bar .ni{background:transparent!important;box-shadow:none!important;filter:none!important;text-shadow:none!important}
+html body #l4bar i::before,html body #l4bar i::after,html body #l4bar .ni::before{box-shadow:none!important;background-color:transparent}
+html body #l4bar [aria-current="page"],html body #l4bar [aria-current="page"] svg{color:#4f46e5!important}
+html[data-theme=dark] body #l4bar [aria-current="page"],html[data-theme=dark] body #l4bar [aria-current="page"] svg{color:#818cf8!important}
+</style>
 </body></html>
 <script>
 /* رجوع الشريط السفلي بعد الخلفية أو قفل الكيبورد */
