@@ -970,8 +970,10 @@ html #l4view.chat{padding-inline:max(0px,calc((100% - 820px)/2))!important;botto
 </style>
 <style>
 /* الكمبيوتر: التنقل فوق */
-@media (min-width:900px){
-html body #l4bar{top:8px!important;bottom:auto!important;left:auto!important;right:auto!important;inset-inline-start:max(16px,calc(50% - 540px))!important;width:440px!important;translate:none!important;transform:none!important;padding-block:4px!important;box-shadow:none!important;border-radius:18px!important}
+@media (min-width:1100px){
+header nav{max-width:1060px!important;margin-inline:auto!important}
+
+html body #l4bar{top:8px!important;bottom:auto!important;left:auto!important;right:auto!important;inset-inline-start:calc(50% - 240px)!important;width:440px!important;translate:none!important;transform:none!important;padding-block:4px!important;box-shadow:none!important;border-radius:18px!important}
 html body:has(#l4view:not([hidden])) #l4bar{inset-inline-start:calc(50% - 220px)!important;box-shadow:0 2px 14px #0002!important}
 html #l4view:not(.chat){padding-top:88px!important;padding-bottom:24px!important}
 html #l4view.chat{top:0!important;bottom:12px!important;padding-top:76px!important}
@@ -1052,6 +1054,16 @@ new MutationObserver(draw).observe(document.body,{childList:true,subtree:true,at
 #l4bar .tyico .ln:nth-of-type(4){animation-delay:.5s}
 </style>
 <style>html[data-theme=dark] #l4bar [aria-current="page"] svg{color:#818cf8!important}</style>
+<script>{const f=()=>document.documentElement.toggleAttribute("data-scrolled",scrollY>12);addEventListener("scroll",f,{passive:true});f()}</script>
+<style>@media (min-width:1100px){
+html[data-scrolled] body:has(#l4view[hidden]) #l4bar{top:10px!important;border-radius:18px!important;border:1px solid var(--line)!important;box-shadow:0 10px 30px #0006!important}
+}</style>
+<style>@media (min-width:1100px){html .grid{width:min(1120px,94vw)!important;max-width:none!important;margin-inline:calc(50% - min(560px,47vw))!important;grid-template-columns:repeat(auto-fit,minmax(300px,350px))!important}}</style>
+<script>/* من غير رعشة أثناء البحث */
+{let t;document.getElementById("q")?.addEventListener("input",e=>{const d=document.documentElement;clearTimeout(t);d.dataset.search=1;if(!e.target.value.trim())t=setTimeout(()=>delete d.dataset.search,900)},true)}</script>
+<style>html[data-search] #app .rv{opacity:1!important;translate:0!important;transition:none!important}
+html[data-search] #app .shots img{transition:none!important}
+html[data-search] #app .shots img:first-child{opacity:1!important;transform:none!important}</style>
 </body></html>
 <script>
 /* رجوع الشريط السفلي بعد الخلفية أو قفل الكيبورد */
