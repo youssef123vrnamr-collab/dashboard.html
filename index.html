@@ -552,7 +552,7 @@ const beat=()=>{if(!K||!U?.emailVerified||document.hidden)return;K.F.setDoc(K.F.
 const presErr=(w,x)=>{console.warn("presence",w,x.code);const c=$("l4err");if(c)c.textContent="⚠ المتصلين ("+w+"): "+x.code};
 const leave=()=>{clearTimeout(idle);typing=false;if(K&&U?.emailVerified)K.F.deleteDoc(K.F.doc(K.db,"presence",U.uid)).catch(()=>{})};
 const setTyping=v=>{clearTimeout(idle);if(v)idle=setTimeout(()=>setTyping(false),3000);if(typing!==v){typing=v;beat()}};
-function showPeople(){const c=$("l4on"),w=$("l4typing");if(!c||!w)return;
+function showPeople(){{const m=Math.max(0,...people.map(p=>p.at));window.l4ty?.(people.some(p=>p.ty&&p.id!==U?.uid&&m-p.at<70000))}const c=$("l4on"),w=$("l4typing");if(!c||!w)return;
 const now=Math.max(0,...people.map(p=>p.at)),on=people.filter(p=>now-p.at<70000),ty=on.filter(p=>p.ty&&p.id!==U?.uid);
 c.hidden=!on.length;c.textContent=on.length+" "+T("متصل الآن");w.hidden=!ty.length;}
 setInterval(beat,25000);
@@ -1027,6 +1027,23 @@ html #l4legal header button{width:44px;height:44px;display:grid;place-items:cent
 html #l4legal header button:active{transform:scale(.92);background:#8883}
 #l4legal header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media (min-width:900px){html #l4legal{padding-top:76px}}
+</style>
+<script>
+/* أيقونة الشات تتحول لورقة بتتكتب لما حد يكتب وإنت بره الشات */
+{let typing=false;const d=document.documentElement;
+const draw=()=>{const b=document.getElementById("l4bar")?.children[1],ic=b?.querySelector("svg:not(.tyico)");const on=typing&&!document.querySelector("#l4view.chat:not([hidden])");
+if(!ic)return;let t=b.querySelector(".tyico");
+if(on&&!t){ic.insertAdjacentHTML("afterend",'<svg class="tyico" viewBox="0 0 32 40" aria-hidden="true"><path d="M6 2H20L29 11V35Q29 38 26 38H6Q3 38 3 35V5Q3 2 6 2Z M20 2V9Q20 11 22 11H29"/><path class="ln" pathLength="1" d="M9 18H23"/><path class="ln" pathLength="1" d="M9 24H23"/><path class="ln" pathLength="1" d="M9 30H18"/></svg>');ic.style.display="none"}
+else if(!on&&t){t.remove();ic.style.display=""}};
+window.l4ty=v=>{typing=v;draw()};
+new MutationObserver(draw).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class","hidden"]})}
+</script>
+<style>
+#l4bar .tyico{width:24px;height:28px}
+#l4bar .tyico path{fill:none;stroke:#6366f1;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#l4bar .tyico .ln{stroke-dasharray:1;animation:l4write 1.8s ease-in-out infinite both}
+#l4bar .tyico .ln:nth-of-type(3){animation-delay:.25s}
+#l4bar .tyico .ln:nth-of-type(4){animation-delay:.5s}
 </style>
 </body></html>
 <script>
