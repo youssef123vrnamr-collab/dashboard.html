@@ -1082,6 +1082,23 @@ html body #l4bar i::before,html body #l4bar i::after,html body #l4bar .ni::befor
 html body #l4bar [aria-current="page"],html body #l4bar [aria-current="page"] svg{color:#4f46e5!important}
 html[data-theme=dark] body #l4bar [aria-current="page"],html[data-theme=dark] body #l4bar [aria-current="page"] svg{color:#818cf8!important}
 </style>
+<style>
+/* دواير الألوان تفضل دواير */
+html body #app button[style^="background:"][aria-pressed],html body #l4view button[style^="background:"][aria-pressed],html body label:has(>input[type=color]){border-radius:50%!important}
+@media (min-width:1100px){
+/* شريط علوي واحد بعرض الشاشة */
+html body #l4bar,html body:has(#l4view) #l4bar,html[data-scrolled] body:has(#l4view[hidden]) #l4bar,html body:has(#l4view:not([hidden])) #l4bar{top:0!important;bottom:auto!important;left:0!important;right:0!important;inset-inline-start:0!important;width:100%!important;max-width:none!important;height:68px!important;display:flex!important;justify-content:center!important;align-items:center!important;gap:12px;margin:0!important;padding:0!important;translate:none!important;transform:none!important;opacity:1!important;visibility:visible!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;background:var(--bg)!important;backdrop-filter:none!important}
+html body #l4bar>*{flex:0 0 auto!important;width:auto!important;padding-inline:14px!important}
+html body header:not(#_):not(#__){width:auto!important;max-width:none!important;align-self:stretch;margin-inline:0!important;left:0!important;right:0!important;box-shadow:none!important;border:0!important}
+html body:has(#l4view[hidden]) header{z-index:2147483001!important;background:transparent!important;backdrop-filter:none!important;pointer-events:none}
+html body header *{pointer-events:auto}
+html body header nav{pointer-events:none}
+html body header nav>*{pointer-events:auto}
+html body #l4view:not(.chat){top:0!important;bottom:0!important}
+html body #l4view.chat{bottom:0!important;padding-bottom:16px!important}
+}
+</style>
+<style>@media (min-width:1100px){html body:has(#l4view[hidden]) header::before{content:"";position:absolute;z-index:-1;top:68px;bottom:0;left:50%;width:100vw;translate:-50% 0;background:var(--bg);border-bottom:1px solid var(--line)}body{overflow-x:clip}}</style>
 </body></html>
 <script>
 /* رجوع الشريط السفلي بعد الخلفية أو قفل الكيبورد */
