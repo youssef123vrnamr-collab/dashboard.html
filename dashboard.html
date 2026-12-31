@@ -79,9 +79,34 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null && get(/databases/$(database)/documents/site/admin).data.uid == request.auth.uid;
     }
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    // فلتر رسائل الشات (للإرسال والتعديل)
+    function cleanMsg() {
+      return request.resource.data.n is string && request.resource.data.n.size() <= 30
+        && request.resource.data.t is string && request.resource.data.t.size() > 0 && request.resource.data.t.size() <= 300
+        && !(request.resource.data.n + ' ' + request.resource.data.t).lower().matches('(?s).*(https?:|www[.]|[.](com|net|org|io|app|me|eg|xyz)|@|[0-9٠-٩]([ .-]?[0-9٠-٩]){7,}|للبيع|اعلان|إعلان|تابعني|واتساب|تليجرام).*');
+    }
+    // تعديل العميل على طلبه: أرقام العمليات وطلب الاسترجاع بس
+    function customerUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['ref','ref2','refund'])
+        && request.resource.data.get('ref', '') is string && request.resource.data.get('ref', '').size() <= 100
+        && request.resource.data.get('ref2', '') is string && request.resource.data.get('ref2', '').size() <= 100
+        // بعد تأكيد الدفعة رقمها ما يتغيرش
+        && !(changed.hasAny(['ref']) && resource.data.get('paid', false) == true)
+        && !(changed.hasAny(['ref2']) && resource.data.get('paid2', false) == true)
+        // الاسترجاع بعد تأكيد المقدم، ومرة واحدة
+        && (!changed.hasAny(['refund'])
+          || (resource.data.get('paid', false) == true
+            && resource.data.get('refund', '') == ''
+            && request.resource.data.refund == 'requested'));
+    }
+    // الأدمن بيتعمل مرة واحدة من Firebase Console بس
     match /site/admin {
       allow read: if true;
-      allow create: if byPassword() && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+      allow write: if false;
     }
     match /site/content {
       allow read: if true;
@@ -89,6 +114,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['sections','name','headline','about','email','whatsapp','linkedin','photo'])
         && request.resource.data.get('sections', []).size() <= 30
         && request.resource.data.get('photo', '').size() <= 900000;
+    }
+    match /site/pay {
+      allow read: if true;
+      allow write: if isAdmin();
     }
     match /stats/{id} {
       allow read, delete: if isAdmin();
@@ -101,9 +130,87 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['title','desc','price','link','img','section','created'])
         && request.resource.data.section is string
         && request.resource.data.created is number
-        && request.resource.data.link.size() <= 500
-        && request.resource.data.img.size() <= 900000;
+        && request.resource.data.link is string && request.resource.data.link.size() <= 500
+        && request.resource.data.link.matches('^(https?://.*)?$')
+        && request.resource.data.img is string && request.resource.data.img.size() <= 900000;
       allow delete: if isAdmin();
+    }
+    // بيانات العميل وسلته: هو بس اللي يكتبها
+    match /users/{uid} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['phone','name','email','cart'])
+        && request.resource.data.get('phone', '') is string && request.resource.data.get('phone', '').size() <= 25
+        && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 60
+        && request.resource.data.get('email', '') in ['', request.auth.token.email]
+        && request.resource.data.get('cart', []) is list && request.resource.data.get('cart', []).size() <= 20;
+    }
+    // صور الحسابات
+    match /avatars/{uid} {
+      allow read: if verified() || (request.auth != null && request.auth.uid == uid);
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['img'])
+        && request.resource.data.img is string && request.resource.data.img.size() <= 100000
+        && request.resource.data.img.matches('^(data:image/jpeg;base64,|https://lh[0-9][.]googleusercontent[.]com/).*');
+      allow delete: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+    }
+    match /orders/{id} {
+      allow read: if isAdmin() || (verified() && resource.data.uid == request.auth.uid);
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['uid','name','email','phone','items','specs','method','ref','paid','files','at','logo','code','total','ref2','paid2','refund'])
+        && request.resource.data.get('logo', '') is string && request.resource.data.get('logo', '').size() <= 160000
+        && request.resource.data.get('logo', '').matches('^(data:image/(webp|png|jpeg);base64,.*)?$')
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 25
+        && request.resource.data.items is list && request.resource.data.items.size() <= 20
+        && request.resource.data.specs is string && request.resource.data.specs.size() <= 3000
+        && request.resource.data.method is string && request.resource.data.method.size() <= 60
+        && request.resource.data.ref is string && request.resource.data.ref.size() <= 100
+        && request.resource.data.code == 'LN-' + id[0:6].upper()
+        && request.resource.data.total == 0
+        && request.resource.data.ref2 == ''
+        && request.resource.data.paid == false
+        && request.resource.data.paid2 == false
+        && request.resource.data.refund == ''
+        && request.resource.data.files == []
+        && request.resource.data.at == request.time;
+      allow update: if isAdmin()
+        || (verified() && resource.data.uid == request.auth.uid && customerUpdate());
+      // العميل يمسح طلبه لو لسه مدفعش ولا بعت رقم عملية
+      allow delete: if isAdmin()
+        || (verified() && resource.data.uid == request.auth.uid
+          && resource.data.get('paid', false) == false && resource.data.get('ref', '') == '');
+    }
+    match /chat/{id} {
+      allow read: if verified();
+      allow create: if verified() && cleanMsg()
+        && request.resource.data.keys().hasOnly(['n','t','at','uid','re'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.get('re', '') is string
+        && request.resource.data.get('re', '').size() <= 40
+        && request.resource.data.at == request.time
+        // الأسماء المحجوزة للأدمن فقط
+        && (!request.resource.data.n.lower().matches('.*(lansa|admin|الإدارة|أدمن|ادمن).*')
+          || isAdmin());
+      // صاحب الرسالة بس يعدّل النص
+      allow update: if verified() && cleanMsg()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['t','ed'])
+        && request.resource.data.get('ed', false) is bool;
+      // صاحب الرسالة أو الأدمن يمسح، والأقدم من 24 ساعة أي مستخدم مفعّل
+      allow delete: if isAdmin() || (verified() && (resource.data.uid == request.auth.uid
+        || resource.data.at < request.time - duration.value(24, 'h')));
+    }
+    // المتصلين الآن وعلامة الكتابة
+    match /presence/{uid} {
+      allow read: if verified();
+      allow create, update: if verified() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['at','ty'])
+        && request.resource.data.at == request.time
+        && request.resource.data.ty is bool;
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
   }
 }</textarea></details><button id="out">خروج</button><label>لغة الكتابة<select id="lang"></select></label>
@@ -394,9 +501,9 @@ v.id="ordv";v.dir=L=="ar"?"rtl":"ltr";document.head.insertAdjacentHTML("beforeen
 </style>`);v.style.cssText="position:fixed;inset:0;z-index:10000;overflow:auto;background:Canvas;color:CanvasText;padding:16px;display:none";
 open.hidden=true;document.querySelector(".tabs").append(open);document.body.append(v);let orders=[],pays=[],stop;
 const card="border:1px solid #8886;border-radius:14px;padding:12px;margin:0 0 10px",field="display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:8px;font:inherit";
-function autoTotal(o){let s=0;for(const x of o.items||[]){const p=String(x.p||"");if(p.includes("≈")||!/ج\.م|EGP|E£/.test(p))return 0;let n=(p.match(/\d[\d.,]*/)||[""])[0];n=/^\d{1,3}(\.\d{3})+/.test(n)?n.replace(/\./g,"").replace(",","."):n.replace(/,/g,"");if(!(Number(n)>0))return 0;s+=Number(n)}return s}
+function autoTotal(o){let s=0;for(const x of (o.items||[]).filter(Boolean)){const p=String(x.p||"");if(p.includes("≈")||!/ج\.م|EGP|E£/.test(p))return 0;let n=(p.match(/\d[\d.,]*/)||[""])[0];n=/^\d{1,3}(\.\d{3})+/.test(n)?n.replace(/\./g,"").replace(",","."):n.replace(/,/g,"");if(!(Number(n)>0))return 0;s+=Number(n)}return s}
 function dupWarn(o){const all=orders.flatMap(x=>[x.ref,x.ref2]).map(r=>String(r||"").trim()).filter(r=>r&&r!="من غير رقم");return[o.ref,o.ref2].map(r=>String(r||"").trim()).filter((r,i,a)=>r&&all.filter(x=>x==r).length>1&&a.indexOf(r)==i).map(r=>`<p role="alert" style="color:#d93036;border:1px solid #d9303688;border-radius:12px;padding:10px;font-weight:700">⚠ رقم العملية ${e(r)} اتكتب قبل كده. راجع حسابك قبل ما تأكد.</p>`).join("")}
-function draw(){v.innerHTML=`<div class="ohead"><h2><span>الطلبات</span> (${orders.length})</h2><button type="button" data-d="close" aria-label="اقفل">✕</button></div>`+orders.map(o=>`<div style="${card}"><b>${e(o.name)}</b> ${e(o.email)}<p><a href="tel:${e(o.phone)}" dir="ltr">${e(o.phone)}</a></p><p>${e((o.items||[]).map(x=>x.t+" "+x.p).join("، "))}</p><p style="white-space:pre-wrap">${e(o.specs)}</p>${/^data:image\/(webp|png|jpeg);base64,/.test(o.logo||"")?`<p><img src="${e(o.logo)}" alt="لوجو العميل" style="max-width:160px;max-height:160px;background:#fff;border-radius:10px"><br><a href="${e(o.logo)}" download="logo-${e(o.id)}.${o.logo.slice(11,o.logo.indexOf(";"))}">نزّل اللوجو</a></p>`:""}<p>الكود: <b>${e(o.code||o.id)}</b></p><p>${e(o.method)}، عملية المقدم: ${e(o.ref)||"مفيش"}، عملية الباقي: ${e(o.ref2)||"مفيش"}</p>${dupWarn(o)}<input style="${field}" id="t${o.id}" type="number" min="1" value="${Number(o.total)||autoTotal(o)||""}" placeholder="إجمالي السعر بالجنيه"><button data-d="total" data-id="${o.id}">حفظ السعر</button><button data-d="paid" data-id="${o.id}">${o.paid?"المقدم وصل ✓ (اضغط للإلغاء)":"تأكيد المقدم"}</button><button data-d="paid2" data-id="${o.id}">${o.paid2?"الباقي وصل ✓ (اضغط للإلغاء)":"تأكيد الباقي"}</button>${o.refund=="requested"?`<p><b>العميل طالب استرجاع</b></p><button data-d="refunded" data-id="${o.id}">حوّلت له الفلوس</button>`:o.refund=="done"?"<p>تم الاسترجاع</p>":""}${(o.files||[]).map(f=>`<p>${e(f.n)}: ${e(f.u)}</p>`).join("")}<input style="${field}" id="n${o.id}" placeholder="اسم الملف أو الموقع"><input style="${field}" id="u${o.id}" placeholder="الرابط https://" dir="ltr"><button data-d="file" data-id="${o.id}">سلّم للعميل</button> <button data-d="del" data-id="${o.id}">مسح الطلب</button></div>`).join("")+`<div style="${card}"><h3>وسائل الدفع</h3>${pays.map((p,i)=>`<div class="payrow"><div><b>${e(p.n)}</b><bdi dir="ltr">${e(p.i)}</bdi></div><button data-d="rm" data-id="${i}">شيل</button></div>`).join("")}<input style="${field}" id="pn" placeholder="اسم الوسيلة"><input style="${field}" id="pi" placeholder="بيانات التحويل اللي تظهر للعميل"><button data-d="pay">ضيف</button></div>`;tr(v)}
+function draw(){v.innerHTML=`<div class="ohead"><h2><span>الطلبات</span> (${orders.length})</h2><button type="button" data-d="close" aria-label="اقفل">✕</button></div>`+orders.map(o=>`<div style="${card}"><b>${e(o.name)}</b> ${e(o.email)}<p><a href="tel:${e(o.phone)}" dir="ltr">${e(o.phone)}</a></p><p>${e((o.items||[]).filter(Boolean).map(x=>x.t+" "+x.p).join("، "))}</p><p style="white-space:pre-wrap">${e(o.specs)}</p>${/^data:image\/(webp|png|jpeg);base64,/.test(o.logo||"")?`<p><img src="${e(o.logo)}" alt="لوجو العميل" style="max-width:160px;max-height:160px;background:#fff;border-radius:10px"><br><a href="${e(o.logo)}" download="logo-${e(o.id)}.${o.logo.slice(11,o.logo.indexOf(";"))}">نزّل اللوجو</a></p>`:""}<p>الكود: <b>${e(o.code||o.id)}</b></p><p>${e(o.method)}، عملية المقدم: ${e(o.ref)||"مفيش"}، عملية الباقي: ${e(o.ref2)||"مفيش"}</p>${dupWarn(o)}<p>⚠️ السعر المقترح جاي من جهاز العميل، راجعه قبل الحفظ.</p><input style="${field}" id="t${o.id}" type="number" min="1" value="${Number(o.total)||autoTotal(o)||""}" placeholder="إجمالي السعر بالجنيه"><button data-d="total" data-id="${o.id}">حفظ السعر</button><button data-d="paid" data-id="${o.id}">${o.paid?"المقدم وصل ✓ (اضغط للإلغاء)":"تأكيد المقدم"}</button><button data-d="paid2" data-id="${o.id}">${o.paid2?"الباقي وصل ✓ (اضغط للإلغاء)":"تأكيد الباقي"}</button>${o.refund=="requested"?`<p><b>العميل طالب استرجاع</b></p><button data-d="refunded" data-id="${o.id}">حوّلت له الفلوس</button>`:o.refund=="done"?"<p>تم الاسترجاع</p>":""}${(o.files||[]).map(f=>`<p>${e(f.n)}: ${e(f.u)}</p>`).join("")}<input style="${field}" id="n${o.id}" placeholder="اسم الملف أو الموقع"><input style="${field}" id="u${o.id}" placeholder="الرابط https://" dir="ltr"><button data-d="file" data-id="${o.id}">سلّم للعميل</button> <button data-d="del" data-id="${o.id}">مسح الطلب</button></div>`).join("")+`<div style="${card}"><h3>وسائل الدفع</h3>${pays.map((p,i)=>`<div class="payrow"><div><b>${e(p.n)}</b><bdi dir="ltr">${e(p.i)}</bdi></div><button data-d="rm" data-id="${i}">شيل</button></div>`).join("")}<input style="${field}" id="pn" placeholder="اسم الوسيلة"><input style="${field}" id="pi" placeholder="بيانات التحويل اللي تظهر للعميل"><button data-d="pay">ضيف</button></div>`;tr(v)}
 v.onclick=async ev=>{const b=ev.target.closest("[data-d]");if(!b)return;const a=b.dataset.d,id=b.dataset.id,g=i=>document.getElementById(i).value.trim();
 try{if(a=="close")v.style.display="none";
 if(a=="paid")await F.updateDoc(F.doc(db,"orders",id),{paid:!orders.find(o=>o.id==id).paid,total:Number(g("t"+id))||0});

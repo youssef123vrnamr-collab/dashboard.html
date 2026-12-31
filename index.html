@@ -577,7 +577,7 @@ const app=A.initializeApp({ apiKey: "AIzaSyD0U4-1wp4xGI9GSS52UH-y4gV7JNGjRH4", a
 F.getDoc(F.doc(db,"site","content")).then(s=>{waNum=String(s.data()?.whatsapp||"").replace(/\D/g,"").replace(/^00/,"").replace(/^0(1\d{9})$/,"20$1");if(tab=="mine"||dr.done&&tab=="cart")draw()}).catch(()=>{});
 F.getDoc(F.doc(db,"site","pay")).then(s=>{if(s.data()?.list?.length)pays=s.data().list}).catch(()=>{});
 Au.onAuthStateChanged(auth,async x=>{known=false;U=x;phone="";window.l4ava&&l4ava(x,K);listen();
-if(U){if(pending){await setPhone(pending);pending=""}else{try{const d=(await F.getDoc(F.doc(db,"users",U.uid))).data();phone=d?.phone||"";if(Array.isArray(d?.cart)){cart=d.cart;keep()}else if(cart.length)save()}catch{}try{phone=phone||localStorage.getItem("l4ph"+U.uid)||""}catch{}}}
+if(U){if(pending){await setPhone(pending);pending=""}else{try{const d=(await F.getDoc(F.doc(db,"users",U.uid))).data();phone=d?.phone||"";if(Array.isArray(d?.cart)){cart=d.cart.filter(c=>typeof c?.t=="string").slice(0,20);keep()}else if(cart.length)save()}catch{}try{phone=phone||localStorage.getItem("l4ph"+U.uid)||""}catch{}}}
 known=true;
 if(["auth","phone","verify"].includes(tab)){if(U)go(next)}else if(tab!="home")go(tab);else draw()})})();
 async function setPhone(p){phone=p;try{localStorage.setItem("l4ph"+U.uid,p)}catch{}try{await K.F.setDoc(K.F.doc(K.db,"users",U.uid),{phone:p,name:name(),email:U.email||""},{merge:true})}catch{}}
@@ -595,7 +595,7 @@ if(a=="refund"){if(!confirm(T("هل تريد طلب استرداد أموالك�
 if(a=="delorder"){if(!confirm(T("هل تريد حذف الطلب؟ لا يمكن استرجاعه.")))return;try{await K.F.deleteDoc(K.F.doc(K.db,"orders",v))}catch{b.textContent=T("لم يُحذف، حاول مرة أخرى")}return}
 if(a=="method"){dr.method=v;return draw()}
 if(a=="copynum"){try{await navigator.clipboard.writeText(v);b.textContent="تم النسخ"}catch{}return}
-if(a=="add"){if(!U||!U.emailVerified||!phone)return go("cart");const t=b.dataset.t;if(!cart.some(c=>c.t==t))cart.push({t,p:b.closest(".foot").querySelector(".pr b")?.textContent||""});save();return draw()}
+if(a=="add"){if(!U||!U.emailVerified||!phone)return go("cart");const t=b.dataset.t;if(cart.length<20&&!cart.some(c=>c.t==t))cart.push({t,p:b.closest(".foot").querySelector(".pr b")?.textContent||""});save();return draw()}
 if(a=="mode"){signup=!!+v;msg="";link=null;return draw()}
 if(!K){msg="انتظر لحظة ثم حاول مرة أخرى.";return}
 const{Au,F,auth,db}=K;
