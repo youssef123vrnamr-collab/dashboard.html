@@ -572,16 +572,27 @@ beat();purge();
 stop.push(F.onSnapshot(F.query(F.collection(db,"presence"),F.orderBy("at","desc"),F.limit(100)),s=>{people=s.docs.map(d=>{const x=d.data({serverTimestamps:"estimate"});return{id:d.id,n:x.n,ty:x.ty,at:x.at?.toMillis?.()||0}});showPeople()},x=>{people=[];showPeople();presErr("قراءة",x)}));
 stop.push(F.onSnapshot(F.query(F.collection(db,"chat"),F.orderBy("at","desc"),F.limit(50)),s=>{list=s.docs.map(d=>({id:d.id,...d.data()})).reverse().filter(chatFresh);paint();window.l4unread?.(list,U.uid)},fail),
 F.onSnapshot(F.query(F.collection(db,"orders"),F.where("uid","==",U.uid)),s=>{orders=s.docs.map(d=>({id:d.id,...d.data()}));if(tab=="mine")draw()},fail))}
+/* إشعارات الشات: الصق مفتاح Web Push العام هنا */
+const VAPID="BMZs8NYfgGxMDIVgGEgcyENQZtLOb0d_d38HomeILz82pTubER0yb__rU626noFOyCszCsztSIOit0YXsEz8NZo";
+async function pushOn(){if(!VAPID||!K||!U?.emailVerified||!("serviceWorker"in navigator)||!window.Notification||Notification.permission!="granted")return;
+try{const M=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js");if(!await M.isSupported())return;
+const reg=await navigator.serviceWorker.register("/firebase-messaging-sw.js");await navigator.serviceWorker.ready;
+const tk=await M.getToken(M.getMessaging(K.auth.app),{vapidKey:VAPID,serviceWorkerRegistration:reg});if(!tk||!U)return;
+await K.F.setDoc(K.F.doc(K.db,"fcm",tk),{uid:U.uid});localStorage.setItem("l4fcm",tk)}catch(x){console.warn("push",x.code||x.message)}}
+function askPush(){if(VAPID&&window.Notification&&Notification.permission=="default")Notification.requestPermission().then(pushOn)}
+async function pushOff(){try{const tk=localStorage.getItem("l4fcm");if(tk&&K){await K.F.deleteDoc(K.F.doc(K.db,"fcm",tk));localStorage.removeItem("l4fcm")}}catch{}}
+async function pushSend(id){if(!VAPID)return;try{await fetch("/api/notify",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await U.getIdToken()},body:JSON.stringify({id})})}catch{}}
 const ready=(async()=>{const u="https://www.gstatic.com/firebasejs/10.12.0/firebase-";const[A,Au,F]=await Promise.all(["app.js","auth.js","firestore.js"].map(x=>import(u+x)));
 const app=A.initializeApp({ apiKey: "AIzaSyD0U4-1wp4xGI9GSS52UH-y4gV7JNGjRH4", authDomain: "dashboard-html-56ef3.firebaseapp.com", projectId: "dashboard-html-56ef3", storageBucket: "dashboard-html-56ef3.firebasestorage.app", messagingSenderId: "195526467625", appId: "1:195526467625:web:750ca56f49b2719e107c38" },"l4"),auth=Au.getAuth(app),db=F.getFirestore(app);K={Au,F,auth,db};
 F.getDoc(F.doc(db,"site","content")).then(s=>{waNum=String(s.data()?.whatsapp||"").replace(/\D/g,"").replace(/^00/,"").replace(/^0(1\d{9})$/,"20$1");if(tab=="mine"||dr.done&&tab=="cart")draw()}).catch(()=>{});
 F.getDoc(F.doc(db,"site","pay")).then(s=>{if(s.data()?.list?.length)pays=s.data().list}).catch(()=>{});
 Au.onAuthStateChanged(auth,async x=>{known=false;U=x;phone="";window.l4ava&&l4ava(x,K);listen();
 if(U){if(pending){await setPhone(pending);pending=""}else{try{const d=(await F.getDoc(F.doc(db,"users",U.uid))).data();phone=d?.phone||"";if(Array.isArray(d?.cart)){cart=d.cart.filter(c=>typeof c?.t=="string").slice(0,20);keep()}else if(cart.length)save()}catch{}try{phone=phone||localStorage.getItem("l4ph"+U.uid)||""}catch{}}}
-known=true;
+known=true;pushOn();
 if(["auth","phone","verify"].includes(tab)){if(U)go(next)}else if(tab!="home")go(tab);else draw()})})();
 async function setPhone(p){phone=p;try{localStorage.setItem("l4ph"+U.uid,p)}catch{}try{await K.F.setDoc(K.F.doc(K.db,"users",U.uid),{phone:p,name:name(),email:U.email||""},{merge:true})}catch{}}
 async function act(a,v,b){
+if(a=="send"||(a=="tab"&&v=="rev"&&U?.emailVerified))askPush();
 if(a=="tab")return go(v);
 if(a=="unmode"){if(mode?.type=="edit")$("l4t").value="";return setMode(null)}
 if(a=="del"){cart.splice(v,1);save();return draw()}
@@ -607,10 +618,10 @@ if(a=="savephone"){if(!pass("ph","l4ph")){msg="الرقم غير صحيح.";retu
 if(a=="google"){const r=await Au.signInWithPopup(auth,new Au.GoogleAuthProvider()),k=link;link=null;if(k&&r.user.email?.toLowerCase()==k.m.toLowerCase()){try{await Au.linkWithCredential(r.user,Au.EmailAuthProvider.credential(k.m,k.p))}catch(x){if(x.code!="auth/provider-already-linked")throw x}U=r.user;await setPhone(k.ph);go(next)}}
 if(a=="email"){const m=val("l4em"),p=$("l4pw").value;if(signup){const n=val("l4nm");if(!n)throw{code:"اكتب اسمك"};if(!pass("em","l4em")||!pass("ph","l4ph")||!pass("pw","l4pw")){const s=$("l4view").querySelector("[role=status]");s.textContent=T("أكمل الشروط غير المحققة.");s.animate([{translate:"-8px"},{translate:"8px"},{translate:"0"}],{duration:200,iterations:2});return}pending=val("l4ph");const c=await Au.createUserWithEmailAndPassword(auth,m,p);await Au.updateProfile(c.user,{displayName:n});await Au.sendEmailVerification(c.user);draw()}else await Au.signInWithEmailAndPassword(auth,m,p)}
 if(a=="reset"){await Au.sendPasswordResetEmail(auth,val("l4em"));msg="أرسلنا رابطاً إلى بريدك.";draw()}
-if(a=="out"){leave();await Au.signOut(auth);cart=[];keep();tab="home";draw()}
+if(a=="out"){leave();await pushOff();await Au.signOut(auth);cart=[];keep();tab="home";draw()}
 if(a=="send"){const t=val("l4t");if(!t)return;setTyping(false);if(BAD.test(t)){$("l4err").textContent=T("الرسالة اترفضت: ممنوع روابط أو أرقام أو إيميلات أو إعلانات.");return}$("l4err").textContent="";const was=mode;$("l4t").value="";$("l4t").style.height="";setMode(null);
 const sb=document.querySelector('[data-l4="send"]'),t0=Date.now();sb?.classList.remove("sent");sb?.classList.add("busy");
-try{if(was?.type=="edit")await F.updateDoc(F.doc(db,"chat",was.m.id),{t:t.slice(0,300),ed:true});else{const d={n:name(),uid:U.uid,t:t.slice(0,300),at:F.serverTimestamp()};if(was)d.re=was.m.re||was.m.id;await F.addDoc(F.collection(db,"chat"),d)}}catch(x){if($("l4t")){setMode(was);$("l4t").value=t}sb?.classList.remove("busy");throw x}
+try{if(was?.type=="edit")await F.updateDoc(F.doc(db,"chat",was.m.id),{t:t.slice(0,300),ed:true});else{const d={n:name(),uid:U.uid,t:t.slice(0,300),at:F.serverTimestamp()};if(was)d.re=was.m.re||was.m.id;pushSend((await F.addDoc(F.collection(db,"chat"),d)).id)}}catch(x){if($("l4t")){setMode(was);$("l4t").value=t}sb?.classList.remove("busy");throw x}
 setTimeout(()=>{sb?.classList.remove("busy");sb?.classList.add("sent");setTimeout(()=>sb?.classList.remove("sent"),600)},Math.max(0,500-(Date.now()-t0)))}
 if(a=="order"){const specs=[["اسم الموقع",dr.name],["الشعار",dr.img?"مرفوع":dr.logo],["نوع النشاط",dr.type],["الأقسام",dr.parts],["موقع يعجبه",dr.like],["الميعاد",dr.due],["لون الواجهة",dr.c1],["لون الأزرار",dr.c2],["لون الخلفية",dr.bg],["الحواف",dr.shape],["الترتيب",dr.layout],["اللغات",dr.langs],["إضافات",dr.notes]].filter(x=>x[1].trim()).map(x=>x[0]+": "+x[1].trim()).join("\n").slice(0,3000);
 const pm=pays.find(x=>x.n==dr.method)||pays[0],direct=!!pm.i&&!isLink(pm.i)&&autoTotal({items:cart})>0;

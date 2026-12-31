@@ -183,6 +183,13 @@ service cloud.firestore {
         || (verified() && resource.data.uid == request.auth.uid
           && resource.data.get('paid', false) == false && resource.data.get('ref', '') == '');
     }
+    // توكن الإشعارات: كل جهاز يسجل نفسه، ومحدش يقراه غير السيرفر
+    match /fcm/{token} {
+      allow create, update: if verified()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
     match /chat/{id} {
       allow read: if verified();
       allow create: if verified() && cleanMsg()
