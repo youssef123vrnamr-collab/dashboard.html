@@ -203,7 +203,7 @@ function priceHTML(p,l){let raw=p?.x||{};
   if(over)raw={c:raw.c,n:raw.tag==="free"?raw.n:raw.old||raw.n};
   const base=raw.c,to=typeof visitor==="string"?visitor:base,rate=base&&to&&to!==base?rates[base]?.[to]:0;
   const conv=v=>{const n=num(v);return isNaN(n)?"":rate?Math.round(n*rate*100)/100:n};
-  const x={...raw,n:conv(raw.n),old:conv(raw.old),c:rate?to:base},t=over?"":pick(p,l),k=LI[l]??0,L=LOC[l]||"en-US";
+  const x={...raw,n:conv(raw.n),old:conv(raw.old),c:rate?to:base},k=LI[l]??0,t=over?"":/^عرض (الافتتاح|الإطلاق)$/.test(p?.ar)?["عرض الإطلاق","Launch offer","上线优惠","लॉन्च ऑफ़र","Oferta de lanzamiento"][k]:pick(p,l),L=LOC[l]||"en-US";
   const money=v=>x.c?new Intl.NumberFormat(L,{style:"currency",currency:x.c,minimumFractionDigits:0,maximumFractionDigits:2}).format(v):new Intl.NumberFormat(L).format(v);
   const has=v=>v!==""&&v!=null&&isFinite(v),free=x.tag==="free";
   let main=free?TAGS.free[k]:has(x.n)?(rate?"≈ ":"")+money(+x.n):"",sub="";
@@ -228,7 +228,7 @@ const preview=()=>{const m=meta(),h=priceHTML({x:m},lang);$("x_until").textConte
 const fillX=o=>{const x=o.price?.x||{};for(const k of XF)$("x_"+k).value=x[k]??(k==="c"?"EGP":k==="u"?"day":"");preview()};
 XF.forEach(k=>$("x_"+k).addEventListener("input",preview));
 // ready-made occasions, already translated; typing by hand still works
-const OCC=`عرض الافتتاح|Opening offer|开业优惠|उद्घाटन ऑफ़र|Oferta de inauguración
+const OCC=`عرض الإطلاق|Launch offer|上线优惠|लॉन्च ऑफ़र|Oferta de lanzamiento
 عرض رمضان|Ramadan offer|斋月优惠|रमज़ान ऑफ़र|Oferta de Ramadán
 عرض عيد الفطر|Eid al-Fitr offer|开斋节优惠|ईद-उल-फ़ित्र ऑफ़र|Oferta de Eid al-Fitr
 عرض عيد الأضحى|Eid al-Adha offer|宰牲节优惠|ईद-उल-अज़हा ऑफ़र|Oferta de Eid al-Adha
@@ -251,7 +251,7 @@ $("x_occ").onchange=()=>{if(draft.price?.x)delete draft.price.x.end;const r=OCC[
 $("i_price").addEventListener("input",()=>{draft.price={x:draft.price?.x};$("x_occ").value=""});
 // t: 1 or 2 means one value per language
 const read=(map,pre,o)=>{for(const [k,,t] of map){const v=$(pre+k).value.trim();if(t)o[k]={...o[k],[lang]:v};else o[k]=v}if(map===I)o.price={...o.price,x:meta()};return o};
-const show=(map,pre,o)=>{for(const [k,,t] of map){$(pre+k).value=(t?o[k]?.[lang]:o[k])||"";if(t)$(pre+k).placeholder=pick(o[k],lang)}if(map===I){fillX(o);const n=OCC.findIndex(r=>r[0]===o.price?.ar);$("x_occ").value=n<0?"":n;noteBox()}};
+const show=(map,pre,o)=>{for(const [k,,t] of map){$(pre+k).value=(t?o[k]?.[lang]:o[k])||"";if(t)$(pre+k).placeholder=pick(o[k],lang)}if(map===I){fillX(o);const n=OCC.findIndex(r=>r[0]===o.price?.ar?.replace("الافتتاح","الإطلاق"));$("x_occ").value=n<0?"":n;noteBox()}};
 let profile={};
 const put=async next=>{try{await F.setDoc(content,next);C=next;done("اتحفظ");sections();return true}catch{say("متحفظش: راجع القواعد");return false}};
 const confirmBtn=(b,fn)=>{let sure=false;b.onclick=()=>{if(!sure){sure=true;b.textContent="دوس تاني للتأكيد";return}fn()}};
