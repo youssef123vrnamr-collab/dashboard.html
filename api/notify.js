@@ -25,7 +25,26 @@ function init() {
   db = new Firestore({ projectId, authClient });
 }
 
+// صورة صاحب الرسالة (بمعرف الرسالة العشوائي)
+async function avatar(res, id) {
+  try {
+    init();
+    const d = (await db.doc("chat/" + id).get()).data();
+    const img = d && (await db.doc("avatars/" + d.uid).get()).data()?.img;
+    if (!img) return res.status(404).end();
+    if (img.startsWith("https://")) return res.redirect(302, img);
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Cache-Control", "private, max-age=300");
+    res.status(200).send(Buffer.from(img.split(",")[1], "base64"));
+  } catch (e) {
+    console.error(e);
+    res.status(500).end();
+  }
+}
+
 module.exports = async (req, res) => {
+  const m = String(req.query?.m || "");
+  if (req.method === "GET" && /^[A-Za-z0-9]{10,40}$/.test(m)) return avatar(res, m);
   if (req.method !== "POST") return res.status(405).end();
   try {
     init();
@@ -54,7 +73,7 @@ module.exports = async (req, res) => {
       const part = docs.slice(i, i + 500);
       const out = await admin.messaging().sendEachForMulticast({
         tokens: part.map(d => d.id),
-        data: { title: String(msg.n), body: String(msg.t).slice(0, 120) },
+        data: { title: String(msg.n), body: String(msg.t).slice(0, 120), icon: "/api/notify?m=" + id },
         webpush: { headers: { Urgency: "high", TTL: "86400" } }
       });
       await Promise.all(out.responses.map((r, k) =>
