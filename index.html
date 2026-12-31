@@ -439,7 +439,9 @@ const $=i=>document.getElementById(i),e=s=>String(s??"").replace(/[&<>"']/g,c=>"
 const BAD=/https?:|www\.|\.(com|net|org|io|app|me|eg|xyz)|@|[0-9٠-٩](?:[ .-]?[0-9٠-٩]){7,}|للبيع|اعلان|إعلان|تابعني|واتساب|تليجرام/i;
 let cart=[],tab="home",next="home",msg="",signup=true,U=null,known=false,K,list=[],orders=[],pays=[{n:"إنستاباي"},{n:"فوري"}],stop=[],err="";
 try{cart=JSON.parse(localStorage.getItem("l4cart"))||[]}catch{}
-const save=()=>{try{localStorage.setItem("l4cart",JSON.stringify(cart))}catch{}};
+const keep=()=>{try{localStorage.setItem("l4cart",JSON.stringify(cart))}catch{}};
+/* السلة تتحفظ على الجهاز وفي حساب العميل */
+const save=()=>{keep();if(K&&U?.emailVerified)K.F.setDoc(K.F.doc(K.db,"users",U.uid),{cart},{merge:true}).catch(x=>console.warn("cart",x.code||x.message))};
 const box=h=>`<div class="l4box">${h}</div>`,inp=(id,l,t="text")=>`<input id="${id}" type="${t}" placeholder="${l}" aria-label="${l}">`,btn=(a,l,v="")=>`<button type="button" class="btn" data-l4="${a}" data-v="${v}">${l}</button>`;
 const CK={em:v=>[v.includes("@"),/@[^@\s]+\.[a-z]{2,}$/i.test(v),v!=""&&!/\s/.test(v)],ph:v=>[/^\+?\d{7,15}$/.test(v.replace(/[\s()-]/g,""))],pw:v=>[v.length>=8,/[a-z]/i.test(v),/\d/.test(v)]};
 const rl=(k,a)=>`<ul class="l4rules" id="r_${k}">${a.map(x=>`<li>${x}</li>`).join("")}</ul>`,pass=(k,id)=>CK[k]($(id).value.trim()).every(Boolean);
@@ -575,10 +577,10 @@ const app=A.initializeApp({ apiKey: "AIzaSyD0U4-1wp4xGI9GSS52UH-y4gV7JNGjRH4", a
 F.getDoc(F.doc(db,"site","content")).then(s=>{waNum=String(s.data()?.whatsapp||"").replace(/\D/g,"").replace(/^00/,"").replace(/^0(1\d{9})$/,"20$1");if(tab=="mine"||dr.done&&tab=="cart")draw()}).catch(()=>{});
 F.getDoc(F.doc(db,"site","pay")).then(s=>{if(s.data()?.list?.length)pays=s.data().list}).catch(()=>{});
 Au.onAuthStateChanged(auth,async x=>{known=false;U=x;phone="";window.l4ava&&l4ava(x,K);listen();
-if(U){if(pending){await setPhone(pending);pending=""}else{try{phone=(await F.getDoc(F.doc(db,"users",U.uid))).data()?.phone||""}catch{}try{phone=phone||localStorage.getItem("l4ph"+U.uid)||""}catch{}}}
+if(U){if(pending){await setPhone(pending);pending=""}else{try{const d=(await F.getDoc(F.doc(db,"users",U.uid))).data();phone=d?.phone||"";if(Array.isArray(d?.cart)){cart=d.cart;keep()}else if(cart.length)save()}catch{}try{phone=phone||localStorage.getItem("l4ph"+U.uid)||""}catch{}}}
 known=true;
-if(["auth","phone","verify"].includes(tab)){if(U)go(next)}else if(tab!="home")go(tab)})})();
-async function setPhone(p){phone=p;try{localStorage.setItem("l4ph"+U.uid,p)}catch{}try{await K.F.setDoc(K.F.doc(K.db,"users",U.uid),{phone:p,name:name(),email:U.email||""})}catch{}}
+if(["auth","phone","verify"].includes(tab)){if(U)go(next)}else if(tab!="home")go(tab);else draw()})})();
+async function setPhone(p){phone=p;try{localStorage.setItem("l4ph"+U.uid,p)}catch{}try{await K.F.setDoc(K.F.doc(K.db,"users",U.uid),{phone:p,name:name(),email:U.email||""},{merge:true})}catch{}}
 async function act(a,v,b){
 if(a=="tab")return go(v);
 if(a=="unmode"){if(mode?.type=="edit")$("l4t").value="";return setMode(null)}
@@ -605,7 +607,7 @@ if(a=="savephone"){if(!pass("ph","l4ph")){msg="الرقم غير صحيح.";retu
 if(a=="google"){const r=await Au.signInWithPopup(auth,new Au.GoogleAuthProvider()),k=link;link=null;if(k&&r.user.email?.toLowerCase()==k.m.toLowerCase()){try{await Au.linkWithCredential(r.user,Au.EmailAuthProvider.credential(k.m,k.p))}catch(x){if(x.code!="auth/provider-already-linked")throw x}U=r.user;await setPhone(k.ph);go(next)}}
 if(a=="email"){const m=val("l4em"),p=$("l4pw").value;if(signup){const n=val("l4nm");if(!n)throw{code:"اكتب اسمك"};if(!pass("em","l4em")||!pass("ph","l4ph")||!pass("pw","l4pw")){const s=$("l4view").querySelector("[role=status]");s.textContent=T("أكمل الشروط غير المحققة.");s.animate([{translate:"-8px"},{translate:"8px"},{translate:"0"}],{duration:200,iterations:2});return}pending=val("l4ph");const c=await Au.createUserWithEmailAndPassword(auth,m,p);await Au.updateProfile(c.user,{displayName:n});await Au.sendEmailVerification(c.user);draw()}else await Au.signInWithEmailAndPassword(auth,m,p)}
 if(a=="reset"){await Au.sendPasswordResetEmail(auth,val("l4em"));msg="أرسلنا رابطاً إلى بريدك.";draw()}
-if(a=="out"){leave();await Au.signOut(auth);cart=[];save();tab="home";draw()}
+if(a=="out"){leave();await Au.signOut(auth);cart=[];keep();tab="home";draw()}
 if(a=="send"){const t=val("l4t");if(!t)return;setTyping(false);if(BAD.test(t)){$("l4err").textContent=T("الرسالة اترفضت: ممنوع روابط أو أرقام أو إيميلات أو إعلانات.");return}$("l4err").textContent="";const was=mode;$("l4t").value="";$("l4t").style.height="";setMode(null);
 const sb=document.querySelector('[data-l4="send"]'),t0=Date.now();sb?.classList.remove("sent");sb?.classList.add("busy");
 try{if(was?.type=="edit")await F.updateDoc(F.doc(db,"chat",was.m.id),{t:t.slice(0,300),ed:true});else{const d={n:name(),uid:U.uid,t:t.slice(0,300),at:F.serverTimestamp()};if(was)d.re=was.m.re||was.m.id;await F.addDoc(F.collection(db,"chat"),d)}}catch(x){if($("l4t")){setMode(was);$("l4t").value=t}sb?.classList.remove("busy");throw x}
